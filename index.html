@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Christmas List HQ</title>
+<meta name="description" content="A shared Christmas gift planner for families: wish lists, who each gift is from, what’s bought and what you’re spending.">
+<meta name="theme-color" content="#1E3B30">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2232%22 fill=%22%231E3B30%22/%3E%3Cpath d=%22M32 12l5.4 14.2 15.1 1.3-11.4 9.9 3.4 14.6L32 44.2l-12.5 7.8 3.4-14.6-11.4-9.9 15.1-1.3z%22 fill=%22%23D2AE67%22/%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#1E3B30; --green-2:#2D5646; --green-3:#4C7A65; --green-soft:#E7EEE8;
+  --cream:#F8F3EA; --paper:#FFFDF8; --ink:#1E2924; --muted:#6C7469; --faint:#9AA096;
+  --line:#E7DFCF; --line-2:#EFE9DC;
+  --red:#9B2C3A; --red-2:#B8485A; --red-soft:#F7E8E8;
+  --gold:#B08640; --gold-2:#D2AE67; --gold-soft:#F6EEDC;
+  --blue-soft:#E8EEF3; --blue:#3E5C76;
+  --radius:16px; --shadow:0 1px 2px rgba(30,41,36,.05),0 6px 20px rgba(30,41,36,.05);
+  --serif:"Fraunces",Georgia,serif; --sans:"Inter",system-ui,-apple-system,Segoe UI,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--cream);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+@media(min-width:900px){body{padding-bottom:60px}}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--green-2)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+
+/* Top bar */
+.topbar{position:sticky;top:0;z-index:30;background:var(--green);color:var(--cream);padding-top:env(safe-area-inset-top);box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.topbar .wrap{display:flex;align-items:center;gap:16px;height:62px}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--cream);font-family:var(--serif);font-size:19px;font-weight:600;white-space:nowrap}
+.brand svg{color:var(--gold-2)}
+.topnav{display:none;gap:2px;flex:1;justify-content:center}
+.topnav a{color:rgba(248,243,234,.78);text-decoration:none;padding:8px 12px;border-radius:999px;font-weight:500;font-size:14px;white-space:nowrap}
+.topnav a:hover{color:var(--cream);background:rgba(255,255,255,.07)}
+.topnav a.on{color:var(--green);background:var(--cream)}
+.topnav .sep{width:1px;background:rgba(255,255,255,.15);margin:8px 6px}
+.search{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border-radius:999px;padding:0 12px;height:40px;max-width:280px;margin-left:auto}
+.search input{flex:1;min-width:0;width:100%;background:none;border:0;outline:0;color:var(--cream)}
+.search input::placeholder{color:rgba(248,243,234,.6)}
+.search button{background:none;border:0;color:var(--cream);cursor:pointer;padding:4px;display:none}
+.search.has button{display:block}
+@media(min-width:900px){.topnav{display:flex}.search{flex:0 0 220px}}
+
+/* Bottom nav (mobile) */
+.bottomnav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--paper);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:600;min-height:58px;justify-content:center}
+.bottomnav a.on{color:var(--green)}
+.bottomnav a.on svg{color:var(--red)}
+@media(min-width:900px){.bottomnav{display:none}}
+
+/* Banner */
+.banner{background:var(--gold-soft);border-bottom:1px solid #EADCBB;color:#6A5222;font-size:14px}
+.banner .wrap{padding:10px 18px}
+.banner.err{background:var(--red-soft);color:var(--red);border-color:#EED2D2}
+
+main{padding:22px 0 30px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 0 18px;flex-wrap:wrap}
+.page-head h1{font-size:30px}
+.page-head p{margin:4px 0 0;color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--gold)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:#D8CDB6}
+.btn.primary{background:var(--green);border-color:var(--green);color:var(--cream)}
+.btn.primary:hover{background:var(--green-2)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ghost{background:none;border-color:transparent}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.icon-btn{width:40px;height:40px;border-radius:999px;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--line-2);color:var(--ink)}
+.link-btn{background:none;border:0;padding:0;color:var(--green-2);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;font-size:inherit}
+
+.fab{position:fixed;right:18px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:25;height:54px;padding:0 20px 0 16px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(155,44,58,.32);cursor:pointer}
+.fab:hover{background:var(--red-2)}
+@media(min-width:900px){.fab{bottom:28px;right:28px}}
+
+/* Cards */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-pad{padding:18px 20px}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:28px 0 12px}
+.section-title h2{font-size:21px}
+.section-title .aside{color:var(--muted);font-size:14px}
+
+/* Hero */
+.hero{position:relative;overflow:hidden;border-radius:22px;background:linear-gradient(135deg,#1E3B30 0%,#27493B 60%,#2F5444 100%);color:var(--cream);padding:26px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1.5px),radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.5px);background-size:46px 46px,23px 23px;background-position:0 0,11px 13px;mask-image:linear-gradient(90deg,transparent 30%,#000 100%);-webkit-mask-image:linear-gradient(90deg,transparent 30%,#000 100%);pointer-events:none}
+.hero h1{font-size:28px;line-height:1.15;font-weight:500}
+.hero h1 b{font-size:52px;font-weight:600;color:var(--gold-2);display:block;line-height:1}
+.hero p{margin:8px 0 0;color:rgba(248,243,234,.8)}
+.hero .eyebrow{color:var(--gold-2)}
+.hero svg.tree{flex:none;color:var(--gold-2);opacity:.9;position:relative}
+@media(max-width:560px){.hero svg.tree{display:none}.hero h1 b{font-size:44px}}
+
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+@media(min-width:800px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{padding:16px 18px}
+.stat .lbl{font-size:13px;color:var(--muted);font-weight:500}
+.stat .val{font-family:var(--serif);font-size:28px;font-weight:600;line-height:1.2;margin-top:2px}
+.stat .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.stat .val.neg{color:var(--red)}
+
+.bar{height:8px;border-radius:99px;background:var(--line-2);overflow:hidden;margin-top:10px}
+.bar>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green-3),var(--green))}
+.bar.gold>span{background:linear-gradient(90deg,var(--gold-2),var(--gold))}
+.bar.over>span{background:var(--red)}
+
+/* Kid cards */
+.kids{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.kids{grid-template-columns:repeat(3,1fr)}}
+.kidcard{display:block;text-decoration:none;color:inherit;padding:18px;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.kidcard:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(30,41,36,.09)}
+.kidcard::after{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--kc)}
+.kc-top{display:flex;align-items:center;gap:12px}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--kc);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:21px;font-weight:600;flex:none}
+.kc-name{font-family:var(--serif);font-size:21px;font-weight:600;line-height:1.1}
+.kc-age{font-size:13px;color:var(--muted)}
+.kc-spent{margin-left:auto;text-align:right;font-family:var(--serif);font-size:22px;font-weight:600;line-height:1.1}
+.kc-spent span{display:block;font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:500}
+.kc-stats{display:flex;gap:6px;margin-top:14px}
+.kc-stats div{flex:1;background:var(--cream);border-radius:10px;padding:8px 6px;text-align:center;font-size:12px;color:var(--muted)}
+.kc-stats b{display:block;font-size:18px;color:var(--ink);font-family:var(--serif)}
+.kc-foot{margin-top:12px;font-size:13px;color:var(--muted)}
+.c-green{--kc:var(--green-2)} .c-red{--kc:var(--red)} .c-gold{--kc:var(--gold)}
+
+.two{display:grid;gap:16px;grid-template-columns:1fr}
+.two>*,.kids>*,.people>*{min-width:0}
+@media(min-width:900px){.two{grid-template-columns:1.4fr 1fr}}
+
+/* Need list */
+.need{list-style:none;margin:0;padding:0}
+.need li{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line-2)}
+.need li:first-child{border-top:0}
+.need .n-main{flex:1;min-width:0}
+.need .n-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.need .n-meta{font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--kc,var(--faint));margin-right:6px;vertical-align:1px}
+.empty{padding:26px 20px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--ink);font-size:18px;margin-bottom:4px}
+
+/* Kid page */
+.pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;margin-bottom:16px;scrollbar-width:none}
+.pills a,.pills button{flex:none;text-decoration:none;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:0 16px;min-height:40px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer}
+.pills .on{background:var(--green);border-color:var(--green);color:var(--cream)}
+.kidhead{padding:20px;position:relative;overflow:hidden}
+.kidhead::after{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--kc)}
+.kh-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.kh-top .avatar{width:56px;height:56px;font-size:26px}
+.kh-top h1{font-size:30px;line-height:1.1}
+.kh-top .age{color:var(--muted);font-size:14px}
+.minis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+@media(min-width:700px){.minis{grid-template-columns:repeat(4,1fr)}}
+.mini{background:var(--cream);border-radius:12px;padding:10px 14px}
+.mini .lbl{font-size:12.5px;color:var(--muted)}
+.mini .val{font-family:var(--serif);font-size:22px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;background:var(--line-2);color:var(--ink)}
+.chip small{font-weight:500;color:var(--muted)}
+.src-santa{background:var(--red-soft);color:var(--red)}
+.src-parents{background:var(--green-soft);color:var(--green)}
+.src-stocking{background:var(--gold-soft);color:#7E5E26}
+.src-other{background:var(--blue-soft);color:var(--blue)}
+.src-siblings{background:#F1EAF3;color:#6B4C7A}
+.src-spouse{background:var(--red-soft);color:var(--red)}
+.src-fromkids{background:#E3F0EE;color:#2F6B63}
+.c-blue{--kc:var(--blue)} .c-plum{--kc:#6B4C7A}
+/* side-by-side board */
+.board{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.bcol{padding:16px 16px 12px;position:relative;overflow:hidden;min-width:0}
+.bcol::after{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--kc)}
+.bcol-h{display:flex;align-items:center;gap:10px;margin-bottom:6px;text-decoration:none;color:inherit}
+.bcol-h .avatar{width:34px;height:34px;font-size:16px}
+.bcol-h .nm{font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.1}
+.bcol-h .sm{font-size:12.5px;color:var(--muted)}
+.bgrp{margin-top:12px}
+.bgrp-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.bgrp-h .chip{padding:2px 8px;font-size:11.5px}
+.bgrp-h small{margin-left:auto;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;font-size:12px}
+.brow2{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 4px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink)}
+.brow2:hover{background:var(--cream)}
+.brow2 .bn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow2 .bp{flex:none;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.brow2.got .bp{color:var(--ink);font-weight:600}
+.bdot{flex:none;width:16px;height:16px;border-radius:50%;border:1.6px dashed #C9BFA9;display:inline-flex;align-items:center;justify-content:center}
+.brow2.got .bdot{border:0;background:var(--green);color:#fff}
+.brow2.st-wrapped .bdot{background:var(--red)}
+.bnone{font-size:13px;color:var(--faint);padding:4px}
+.bfoot{margin-top:10px;padding-top:10px;border-top:1px solid var(--line-2);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+@media(max-width:759px){.board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:2px 18px 8px;scrollbar-width:none}.bcol{flex:0 0 86%;scroll-snap-align:center}}
+.peek{padding:28px 20px;text-align:center}
+.peek h3{font-size:19px;margin-bottom:6px}
+.peek p{color:var(--muted);margin:0 0 14px}
+.src-none{background:var(--line-2);color:var(--muted)}
+.santa-note{margin-top:12px;font-size:13px;color:var(--muted)}
+.santa-note b{color:var(--ink)}
+
+.seg{display:inline-flex;background:var(--line-2);border-radius:999px;padding:4px;gap:2px;margin:22px 0 4px}
+.seg button{border:0;background:none;border-radius:999px;min-height:38px;padding:0 18px;font-weight:600;font-size:14px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.seg button span{font-weight:500;color:var(--faint);margin-left:4px}
+
+.group{margin-top:22px}
+.group-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.group-h h3{font-size:18px}
+.group-h .count{font-size:13px;color:var(--muted)}
+.group-h .btn{margin-left:auto}
+.gicon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.list{display:grid;gap:10px}
+.addrow{border:1.5px dashed var(--line);border-radius:14px;padding:14px;text-align:center;color:var(--muted);background:none;width:100%;cursor:pointer;font-size:14px}
+.addrow:hover{border-color:var(--gold-2);color:var(--ink)}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+
+/* Gift card */
+.gift{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:12px 12px 12px 14px;background:var(--paper);border:1px solid var(--line);border-radius:14px;position:relative}
+.gift.todo{background:#FFFEFB;border-style:dashed;border-color:#DCD2BE}
+.gift.bought{box-shadow:var(--shadow)}
+.gift.st-wrapped::before{content:"";position:absolute;top:-1px;bottom:-1px;left:-1px;width:5px;border-radius:14px 0 0 14px;background:var(--red)}
+.thumb{width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--cream);display:flex;align-items:center;justify-content:center;color:var(--faint)}
+.gift.bought .thumb.ph{background:var(--green-soft);color:var(--green)}
+.gbody{min-width:0}
+.gname{font-weight:600;font-size:15.5px;line-height:1.3;cursor:pointer;background:none;border:0;padding:0;text-align:left;display:block;max-width:100%}
+.gname:hover{color:var(--green-2)}
+.gift.todo .gname{color:#3E4640}
+.gmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px;color:var(--muted);margin-top:2px}
+.gmeta a{color:var(--green-2);font-weight:600;text-decoration:none}
+.gmeta a:hover{text-decoration:underline}
+.price{font-weight:600;color:var(--ink)}
+.price.est{font-weight:500;color:var(--muted)}
+.warn{color:#8A6420;background:var(--gold-soft);border-radius:6px;padding:0 6px;font-size:12px;font-weight:600;cursor:pointer;border:0}
+.gnotes{font-size:13px;color:var(--muted);margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.gside{display:flex;align-items:center;gap:4px}
+.check{display:inline-flex;width:18px;height:18px;border-radius:50%;background:var(--green);color:#fff;align-items:center;justify-content:center;flex:none}
+@media(max-width:560px){
+  .gift{grid-template-columns:44px 1fr auto;gap:10px}
+  .thumb{width:44px;height:44px}
+  .gift .gside{grid-column:2 / 4;justify-content:space-between}
+  .gift .gside .icon-btn{margin-left:auto}
+}
+
+/* Status pill */
+.status{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;min-height:36px;padding:0 30px 0 13px;font-size:13px;font-weight:600;cursor:pointer;background-repeat:no-repeat;background-position:right 10px center;background-size:10px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+.st-idea .status,.status.st-idea{background-color:var(--line-2);color:var(--muted)}
+.status.st-planning{background-color:var(--gold-soft);color:#7E5E26}
+.status.st-ordered{background-color:var(--blue-soft);color:var(--blue)}
+.status.st-arrived{background-color:var(--green-soft);color:var(--green)}
+.status.st-wrapped{background-color:var(--red-soft);color:var(--red)}
+.reimb{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;background:var(--blue-soft);color:var(--blue);border:0;cursor:pointer}
+.reimb-card{margin-top:12px;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--blue-soft);border-color:#D3DEE7}
+.reimb-card .big{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--ink)}
+.reimb-card .lbl{font-size:13px;color:var(--blue);font-weight:600}
+.reimb-card .sub{font-size:13px;color:var(--muted)}
+.switch{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;margin-bottom:14px}
+.switch input{width:22px;height:22px;accent-color:var(--blue);cursor:pointer;flex:none}
+.switch b{display:block;font-size:14px}
+.switch small{color:var(--muted);font-size:12.5px}
+.prio{font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px}
+.prio-really{background:var(--red-soft);color:var(--red)}
+.prio-nice{background:var(--gold-soft);color:#7E5E26}
+.prio-idea{background:var(--line-2);color:var(--muted)}
+
+/* Family */
+.household{margin-top:26px}
+.household h2{font-size:20px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.household h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.people{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.people{grid-template-columns:repeat(2,1fr)}}
+.person{padding:16px 18px}
+.p-top{display:flex;align-items:flex-start;gap:10px}
+.p-top h3{font-size:19px}
+.p-rel{font-size:13px;color:var(--muted)}
+.p-money{margin-left:auto;text-align:right;font-size:13px;color:var(--muted)}
+.p-money b{font-family:var(--serif);font-size:18px;color:var(--ink);display:block}
+.frows{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.frow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--cream)}
+.frow.todo{background:none;border:1.5px dashed var(--line)}
+.frow .f-main{flex:1;min-width:0}
+.frow .f-name{font-weight:600;font-size:14.5px;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.frow .f-meta{font-size:12.5px;color:var(--muted)}
+.ready{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
+.ready input{width:20px;height:20px;accent-color:var(--red);cursor:pointer}
+.ideas-lbl{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600;margin:14px 0 6px}
+.idea{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0}
+.idea .f-name{flex:1;font-weight:500}
+.p-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+/* Shopping */
+.filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.filters select{flex:none;appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center/10px;border-radius:999px;min-height:40px;padding:0 32px 0 14px;font-size:14px;font-weight:500;cursor:pointer}
+.filters select.set{border-color:var(--green);background-color:var(--green-soft);color:var(--green);font-weight:600}
+.shop-sum{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:14px 0 6px}
+.shop-sum b{font-family:var(--serif);font-size:24px}
+.shop-group{margin-top:18px}
+.shop-group h3{font-size:16px;margin-bottom:8px;display:flex;align-items:center;gap:4px}
+.shop{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.shop .s-main{flex:1;min-width:180px}
+.shop .s-name{font-weight:600;background:none;border:0;padding:0;cursor:pointer;text-align:left;font-size:15px}
+.shop .s-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:13px;color:var(--muted)}
+.shop .s-price{font-family:var(--serif);font-size:18px;font-weight:600;min-width:60px;text-align:right}
+.shop .s-act{display:flex;gap:8px}
+@media(max-width:560px){.shop .s-act{width:100%}.shop .s-act .btn{flex:1}}
+
+/* Budget */
+.brow{display:grid;grid-template-columns:1fr auto;gap:8px 16px;padding:12px 0;border-top:1px solid var(--line-2);font-size:15px}
+.brow:first-of-type{border-top:0}
+.brow .v{font-weight:600;text-align:right}
+.brow .note{grid-column:1/-1;font-size:12.5px;color:var(--muted);margin-top:-6px}
+.money-in{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:#fff;height:44px;padding:0 12px;max-width:170px}
+.money-in span{color:var(--muted);margin-right:4px}
+.money-in input{border:0;outline:0;width:100%;background:none;font-weight:600}
+.money-in:focus-within{border-color:var(--green-3);box-shadow:0 0 0 3px var(--green-soft)}
+.bal{display:grid;gap:18px;margin-top:8px}
+.bal-row{display:grid;grid-template-columns:90px 1fr;gap:12px;align-items:center}
+@media(max-width:560px){.bal-row{grid-template-columns:1fr}}
+.bal-name{font-weight:600;display:flex;align-items:center}
+.bal-track{position:relative;height:28px;border-radius:8px;background:var(--line-2);overflow:visible}
+.bal-spent,.bal-plan{position:absolute;top:0;bottom:0;border-radius:8px}
+.bal-spent{left:0;background:var(--kc)}
+.bal-plan{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--kc) 38%,transparent) 0 6px,color-mix(in srgb,var(--kc) 20%,transparent) 6px 12px)}
+.bal-mark{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);border-radius:2px}
+.bal-mark::after{content:"budget";position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--muted);white-space:nowrap}
+.bal-nums{font-size:13px;color:var(--muted);margin-top:5px}
+.bal-nums b{color:var(--ink)}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--muted);margin-top:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.kbud{display:grid;gap:10px;margin-top:6px}
+.kbud-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line-2)}
+.kbud-row:first-child{border-top:0}
+.kbud-row .nm{font-weight:600;min-width:90px;display:flex;align-items:center}
+.kbud-row .info{flex:1;font-size:13.5px;color:var(--muted);min-width:160px}
+
+/* Modal */
+.backdrop{position:fixed;inset:0;z-index:60;background:rgba(20,30,25,.42);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+@media(min-width:640px){.backdrop{align-items:center;padding:24px}}
+.modal{background:var(--paper);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(18px + env(safe-area-inset-bottom));box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal.small{max-width:420px}
+@media(min-width:640px){.modal{border-radius:22px;padding:24px}}
+@keyframes fade{from{opacity:0}}
+.m-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.m-head h2{font-size:23px;flex:1}
+.field{display:block;margin-bottom:14px}
+.field>.lbl{display:block;font-size:13px;font-weight:600;color:#4B544D;margin-bottom:6px}
+.field>.lbl small{font-weight:500;color:var(--faint)}
+.inp{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:46px;padding:10px 13px;outline:0}
+textarea.inp{min-height:70px;resize:vertical}
+.inp:focus{border-color:var(--green-3);box-shadow:0 0 0 3px var(--green-soft)}
+select.inp{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center/10px;padding-right:34px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{cursor:pointer}
+.opts input{position:absolute;opacity:0;pointer-events:none}
+.opts span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:500}
+.opts input:checked+span{background:var(--green);border-color:var(--green);color:var(--cream);font-weight:600}
+.opts input:focus-visible+span{outline:2px solid var(--gold)}
+.money-wrap{position:relative}
+.money-wrap::before{content:"$";position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.money-wrap .inp{padding-left:24px}
+details.more{border-top:1px solid var(--line-2);padding-top:12px;margin-top:4px}
+details.more summary{cursor:pointer;font-weight:600;color:var(--green-2);font-size:14px;margin-bottom:12px;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{content:"+ "}
+details.more[open] summary::before{content:"– "}
+.photo{display:flex;align-items:center;gap:12px}
+.photo img{width:72px;height:72px;border-radius:12px;object-fit:cover}
+.m-foot{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}
+.m-foot .spacer{flex:1}
+[data-stage="wish"] .plan-only{display:none}
+[data-stage="plan"] .wish-only{display:none}
+[data-kid="0"] .kid-only{display:none}
+[data-bought="0"] .bought-only{display:none}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* Wish picker */
+.pick-h{font-size:13px;font-weight:600;color:#4B544D;margin:4px 0 8px}
+.pick-list{display:grid;gap:8px;max-height:46vh;overflow:auto;padding:2px}
+.pick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;min-height:60px}
+.pick:hover{border-color:var(--green-3);background:var(--green-soft)}
+.pick .thumb{width:40px;height:40px;border-radius:10px}
+.pick .p-main{flex:1;min-width:0}
+.pick .p-name{font-weight:600;font-size:15px}
+.pick .p-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin-top:2px}
+.pick .p-add{flex:none;display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:13px;color:var(--green);background:var(--green-soft);border-radius:999px;padding:6px 12px}
+.pick.done{opacity:.45;pointer-events:none}
+/* Popover */
+.pop{position:fixed;z-index:70;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.16);padding:6px;min-width:210px;animation:fade .12s}
+.pop button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;text-align:left;padding:0 12px;min-height:42px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:500}
+.pop button:hover{background:var(--cream)}
+.pop .ph{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600;padding:8px 12px 4px}
+.pop hr{border:0;border-top:1px solid var(--line-2);margin:4px 0}
+.pop .danger{color:var(--red)}
+
+/* Toast */
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:max-content;max-width:92vw}
+@media(min-width:900px){#toast{bottom:30px}}
+.toast{background:var(--ink);color:var(--cream);padding:11px 16px;border-radius:12px;font-size:14px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.2);pointer-events:auto;animation:fade .2s}
+.toast button{background:none;border:0;color:var(--gold-2);font-weight:700;cursor:pointer;padding:0}
+
+.foot{padding:10px 0 30px}
+.foot .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
+.demo-sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;min-height:40px}
+.demo-sw input{position:absolute;opacity:0;pointer-events:none}
+.demo-sw .track{width:42px;height:24px;border-radius:99px;background:#D9D1C1;position:relative;transition:background .15s;flex:none}
+.demo-sw .knob{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
+.demo-sw input:checked+.track{background:var(--gold)}
+.demo-sw input:checked+.track .knob{left:21px}
+.demo-sw input:focus-visible+.track{outline:2px solid var(--green-3);outline-offset:2px}
+.demo-note{font-size:13px;color:var(--muted);flex:1;min-width:220px}
+.brand-t{white-space:nowrap}
+@media(max-width:430px){.brand{font-size:16px;gap:6px}.topbar .wrap{gap:10px}}
+.gear{flex:none;width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:rgba(248,243,234,.8)}
+.gear:hover,.gear.on{background:rgba(255,255,255,.12);color:var(--cream)}
+body.gate-on .topnav,body.gate-on #searchbox,body.gate-on .gear,body.gate-on .bottomnav,body.gate-on #fab,body.gate-on .foot{display:none!important}
+body.gate-on{padding-bottom:40px}
+.gate{max-width:460px;margin:10px auto 0}
+.wide-gate{max-width:560px}
+.gate-hero{text-align:center;margin:18px 0 22px}
+.gate-star{width:62px;height:62px;border-radius:50%;background:var(--green);color:var(--gold-2);display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.gate-hero h1{font-size:34px;color:var(--green)}
+.gate-hero p{color:var(--muted);margin:8px auto 0;max-width:380px;font-size:16px}
+.gate-card{padding:24px}
+.gate-card h2{font-size:22px;margin-bottom:6px}
+.gate-card>p.muted{margin:0 0 16px}
+.gate-form{margin-top:6px}
+.btn.wide{width:100%;min-height:50px;font-size:15.5px}
+.gate-err{color:var(--red);font-size:14px;margin:-4px 0 12px}
+.gate-small{font-size:13.5px;color:var(--muted);margin:14px 0 0;text-align:center}
+.gate-demo{text-align:center;margin-top:14px}
+.code-inp{font-size:24px;letter-spacing:.3em;text-align:center;font-weight:600}
+.wiz-h{font-size:18px;margin:22px 0 10px}
+.wiz-h:first-child{margin-top:0}
+.wiz-kids{display:grid;gap:8px;margin-bottom:10px}
+.wiz-row{display:flex;gap:8px;align-items:center}
+.wiz-row .inp:first-child{flex:1}
+.inp.age{width:78px;flex:none}
+.set-grid{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:900px){.set-grid{grid-template-columns:1fr 1fr}}
+.set-h{font-size:19px;margin-bottom:12px}
+.set-inline{display:flex;gap:8px;margin-top:12px}
+.set-inline .inp:first-child{flex:1;min-width:0}
+.set-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.set-list li{display:flex;align-items:center;gap:8px;font-size:14.5px}
+.set-list li .inp:not(.age){flex:1;min-width:0;min-height:42px}
+.set-list .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.set-list .dot{flex:none;margin:0}
+.loading{padding:80px 0;text-align:center;color:var(--muted);font-family:var(--serif);font-size:20px}
+.results-h{margin:0 0 14px;color:var(--muted)}
+.muted{color:var(--muted)}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.5 6.6L21 9.2l-5 4.4 1.6 6.8L12 16.8 6.4 20.4 8 13.6 3 9.2l6.5-.6z"/></svg>
+      <span class="brand-t">Christmas List HQ</span>
+    </a>
+    <nav class="topnav" id="topnav"></nav>
+    <label class="search" id="searchbox">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <span class="visually-hidden">Search gifts</span>
+      <input id="search" type="search" placeholder="Search gifts" autocomplete="off">
+      <button type="button" id="searchclear" aria-label="Clear search">✕</button>
+    </label>
+    <a class="gear" href="#settings" aria-label="Settings" title="Settings"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></a>
+  </div>
+</header>
+<div id="banner"></div>
+<main><div class="wrap" id="app"><div class="loading">Opening Christmas List HQ…</div></div></main>
+<footer class="foot"><div class="wrap">
+  <label class="demo-sw"><input type="checkbox" id="demoToggle"><span class="track"><span class="knob"></span></span><b>Demo mode</b></label>
+  <span class="demo-note">Shows a made-up family. Nothing you do in demo mode is saved, and your real list is untouched.</span>
+</div></footer>
+<button class="fab" id="fab" type="button">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  <span>Add gift</span>
+</button>
+<nav class="bottomnav" id="bottomnav"></nav>
+<div id="modal-root"></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- constants ---------- */
+const STATUSES=[["idea","Idea"],["planning","Planning to Buy"],["ordered","Ordered"],["arrived","Arrived"],["wrapped","Wrapped"]];
+const STATUS_LABEL=Object.fromEntries(STATUSES);
+const BOUGHT=new Set(["ordered","arrived","wrapped"]);
+const SOURCES=[["santa","From Santa"],["parents","From Mom & Dad"],["siblings","From Siblings"],["stocking","Stocking Stuffers"],["other","Other"],["none","Not decided yet"]];
+const PSOURCES=[["spouse","From Spouse"],["fromkids","From the Kids"],["stocking","Stocking Stuffers"],["other","Other"],["none","Not decided yet"]];
+const SOURCE_SHORT={santa:"Santa",parents:"Mom & Dad",siblings:"Siblings",stocking:"Stocking",other:"Other",none:"Undecided",spouse:"Spouse",fromkids:"The kids"};
+const BASE_GIVERS={kid:["santa","parents","siblings","stocking"],parent:["spouse","fromkids","stocking"]};
+const PRIORITIES=[["really","Really Wants"],["nice","Would Be Nice"],["idea","Just an Idea"]];
+const PRIO_LABEL=Object.fromEntries(PRIORITIES);
+const PRIO_RANK={really:0,nice:1,idea:2,"":3};
+const RELATIONSHIPS=["Grandparent","Parent","Sibling","Sibling-in-law","Niece / Nephew","Cousin","Aunt / Uncle","Friend","Teacher","Coach","Neighbor","Coworker"];
+
+const I={
+  gift:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-3-5-4-5.5-2S9 8 12 8zm0 0c1.5-3 5-4 5.5-2S15 8 12 8z"/></svg>',
+  dots:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  check:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  ext:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>',
+  close:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  santa:'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.5 6.6L21 9.2l-5 4.4 1.6 6.8L12 16.8 6.4 20.4 8 13.6 3 9.2l6.5-.6z"/></svg>',
+  parents:'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8 3.4 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.6 0 6 3.5 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg>',
+  siblings:'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="7" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 20c.4-4 2.7-7 5.5-7s5.1 3 5.5 7zM13.8 20c.1-2.3-.3-4.2-1.2-5.6.9-.7 2.2-1.1 3.9-1.1 2.5 0 4.6 2.4 5 6.7z"/></svg>',
+  spouse:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="13" r="5.5"/><circle cx="15" cy="13" r="5.5"/><path d="M9 4.5l1.5-1.5h3L15 4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  fromkids:'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6.5" r="3.5"/><path d="M5 21c.5-5 3.3-8.5 7-8.5s6.5 3.5 7 8.5z"/></svg>',
+  us:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7-4.3-8.8-8.7C1.8 7.8 4 4.5 7.3 4.5c1.9 0 3.2 1 4.7 2.8 1.5-1.8 2.8-2.8 4.7-2.8 3.3 0 5.5 3.3 4.1 6.8C19 15.7 12 20 12 20z"/></svg>',
+  stocking:'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 2h8v3H8zM8 6h8v7l-1 1-4.5 4.5a3.5 3.5 0 01-5-5L8 11z"/></svg>',
+  other:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M3 9h18"/></svg>',
+  none:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.5 9a2.5 2.5 0 115 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>',
+  home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg>',
+  kids:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9.5" r="2.5"/><path d="M2.5 20c.5-3.5 2.8-5.5 5.5-5.5s5 2 5.5 5.5M14 15.3c.9-.5 1.9-.8 3-.8 2.3 0 4 1.7 4.5 4.5"/></svg>',
+  family:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 21V10l8-6 8 6v11z"/><path d="M9 21v-5h6v5"/></svg>',
+  cart:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a1 1 0 001 .8h9.2a1 1 0 001-.8L20 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>',
+  wallet:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></svg>'
+};
+const KID_COLORS=["green","red","gold","blue","plum"];
+
+/* ---------- state ---------- */
+const S={
+  db:null,realDb:null,demoDb:null,demo:false,canWrite:true,dbState:"connecting",
+  recipients:{},gifts:[],settings:{},
+  loaded:{r:false,g:false,s:false},confirmed:{r:false,g:false,s:false},slow:false,
+  search:"",kidTab:{},lastKid:null,lastParent:null,peek:{},
+  shop:{person:"",source:"",status:"",priority:"",store:"",reimb:""},
+  pending:false
+};
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{if(v===""||v==null)return null;const n=parseFloat(String(v).replace(/[$,\s]/g,""));return isFinite(n)?Math.round(n*100)/100:null};
+const money=n=>{n=+n||0;const c=Math.abs(n%1)>0.004;return (n<0?"−":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:c?2:0,maximumFractionDigits:c?2:0})};
+const safeUrl=u=>{try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:null}catch(e){return null}};
+const normLink=u=>{u=(u||"").trim();if(!u)return "";if(!/^https?:\/\//i.test(u))u="https://"+u;return safeUrl(u)||""};
+const hostOf=u=>{const s=safeUrl(u);if(!s)return "";return new URL(s).hostname.replace(/^www\./,"")};
+const storeOf=g=>(g.store||"").trim()||hostOf(g.link);
+const safeImg=s=>typeof s==="string"&&/^data:image\/(png|jpe?g|webp|gif);base64,/.test(s)?s:"";
+
+const isPlan=g=>g.stage==="plan";
+const isBought=g=>isPlan(g)&&BOUGHT.has(g.status);
+const paid=g=>{const a=num(g.actual);return a!=null?a:(num(g.est)||0)};
+function tally(gs){
+  const t={spent:0,future:0,projected:0,bought:0,todo:0,total:0,missing:0,wish:0,reimbSpent:0,reimbFuture:0,reimbCount:0};
+  for(const g of gs){
+    if(!isPlan(g)){t.wish++;continue}
+    const rb=g.reimbursable&&reimbOn();
+    if(isBought(g)){t.spent+=paid(g);t.bought++;if(num(g.actual)==null)t.missing++;if(rb){t.reimbSpent+=paid(g);t.reimbCount++}}
+    else{t.future+=num(g.est)||0;t.todo++;if(rb){t.reimbFuture+=num(g.est)||0;t.reimbCount++}}
+  }
+  const r2=n=>Math.round(n*100)/100;
+  t.total=t.bought+t.todo;t.projected=r2(t.spent+t.future);
+  t.spent=r2(t.spent);t.future=r2(t.future);
+  t.reimbSpent=r2(t.reimbSpent);t.reimbFuture=r2(t.reimbFuture);t.reimb=r2(t.reimbSpent+t.reimbFuture);
+  t.net=r2(t.projected-t.reimb);t.netSpent=r2(t.spent-t.reimbSpent);
+  return t;
+}
+const parents=()=>Object.values(S.recipients).filter(r=>r.type==="parent").sort((a,b)=>(a.order??99)-(b.order??99));
+const hasGivers=r=>r?.type==="kid"||r?.type==="parent";
+const isParentGift=g=>S.recipients[g.recipientId]?.type==="parent";
+const isFamGift=g=>{const r=S.recipients[g.recipientId];return !!r&&!hasGivers(r)};
+function srcList(r){
+  if(r?.type!=="parent")return SOURCES;
+  return PSOURCES.map(([v,l])=>v==="spouse"?[v,"From "+(r.spouseName||"Spouse")]:[v,l]);
+}
+function srcShort(s,rOrId){
+  const r=typeof rOrId==="string"?S.recipients[rOrId]:rOrId;
+  if(s==="spouse")return r?.spouseName||"Spouse";
+  return SOURCE_SHORT[s]||"Undecided";
+}
+const kids=()=>Object.values(S.recipients).filter(r=>r.type==="kid").sort((a,b)=>(a.order??99)-(b.order??99)||String(a.name).localeCompare(b.name));
+const family=()=>Object.values(S.recipients).filter(r=>!hasGivers(r)).sort((a,b)=>String(a.name).localeCompare(b.name));
+const giftsFor=id=>S.gifts.filter(g=>g.recipientId===id);
+const isKidGift=g=>S.recipients[g.recipientId]?.type==="kid";
+const kidColor=k=>KID_COLORS.includes(k?.color)?k.color:"green";
+const giverChip=(g,small)=>`<span class="chip src-${esc(g.source||"none")}"${small?' style="padding:1px 8px;font-size:12px"':""}>${esc(srcShort(g.source||"none",g.recipientId))}</span>`;
+const rname=id=>S.recipients[id]?.name||"Someone";
+function daysToXmas(){
+  const now=new Date();let y=now.getFullYear();
+  if(now.getMonth()===11&&now.getDate()>25)y++;
+  const x=new Date(y,11,25);const t=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return Math.round((x-t)/86400000);
+}
+function byName(a,b){return String(a.name||"").localeCompare(String(b.name||""))}
+
+/* ---------- toast ---------- */
+function toast(msg,action){
+  const box=$("#toast");box.innerHTML="";const el=document.createElement("div");el.className="toast";
+  el.innerHTML=`<span>${esc(msg)}</span>`;
+  if(action){const b=document.createElement("button");b.textContent=action.label;b.onclick=()=>{el.remove();action.fn()};el.appendChild(b)}
+  box.appendChild(el);setTimeout(()=>el.remove(),action?6000:2600);
+}
+
+/* ---------- writes ---------- */
+function guard(){
+  if(S.demo)return true;
+  if(!S.db){toast("Not connected, so changes can’t be saved right now.");return false}
+  if(!S.canWrite){toast("You have view-only access to this planner.");return false}
+  return true;
+}
+async function write(fn,ok){
+  if(!guard())return false;
+  try{await fn();if(ok)toast(ok);return true}
+  catch(e){
+    if(e&&e.code==="unavailable"){try{await new Promise(r=>setTimeout(r,600+Math.random()*600));await fn();if(ok)toast(ok);return true}catch(e2){e=e2}}
+    if(e&&e.code==="quota_exceeded")toast("Storage is full. Delete a few old gifts or photos and try again.");
+    else if(e&&e.code==="invalid_argument")toast("That change was refused. You may only have view access.");
+    else toast("Couldn’t save that. Check your connection and try again.");
+    console.error(e);return false;
+  }
+}
+const giftRef=id=>S.db.collection("gifts").doc(id);
+function cleanGift(g){
+  return {
+    recipientId:g.recipientId,stage:g.stage==="wish"?"wish":"plan",
+    name:String(g.name||"").slice(0,200),description:g.description||"",
+    est:num(g.est),actual:num(g.actual),
+    status:STATUS_LABEL[g.status]?g.status:"planning",
+    source:SOURCE_SHORT[g.source]!=null?g.source:"none",
+    priority:PRIO_LABEL[g.priority]?g.priority:"",reimbursable:!!g.reimbursable,
+    link:normLink(g.link),store:(g.store||"").trim(),notes:g.notes||"",tracking:g.tracking||"",
+    image:safeImg(g.image),createdAt:g.createdAt||Date.now(),updatedAt:Date.now()
+  };
+}
+async function saveGift(g,id){
+  if(!guard())return false;
+  const ref=id?giftRef(id):S.db.collection("gifts").doc();
+  return write(()=>ref.set(cleanGift(g)));
+}
+async function patchGift(id,patch,ok){
+  if(!guard())return false;
+  return write(()=>giftRef(id).update({...patch,updatedAt:Date.now()}),ok);
+}
+async function setStatus(g,status){
+  const wasBought=isBought(g);
+  const okd=await patchGift(g.id,{status});
+  if(okd&&!wasBought&&BOUGHT.has(status)&&num(g.actual)==null){
+    toast(`${STATUS_LABEL[status]}. What did you pay?`,{label:"Add price",fn:()=>openBought(S.gifts.find(x=>x.id===g.id)||g)});
+  }
+}
+
+/* ---------- data sources (real + demo) ---------- */
+const DATA={real:{recipients:{},gifts:[],settings:{}},demo:null};
+function applySource(){
+  const src=S.demo&&DATA.demo?DATA.demo:DATA.real;
+  S.recipients=src.recipients;S.gifts=src.gifts;S.settings=src.settings;
+  S.db=S.demo?S.demoDb:S.realDb;
+}
+function memDb(seed){
+  const store=JSON.parse(JSON.stringify(seed));let n=0;const subs=[];
+  const fire=()=>setTimeout(()=>subs.forEach(f=>f()),0);
+  const colOf=p=>p.split("/").slice(0,-1).join("/");
+  const snapDoc=p=>({id:p.split("/").pop(),exists:!!store[p],data:()=>store[p]&&JSON.parse(JSON.stringify(store[p])),metadata:{fromCache:false,hasPendingWrites:false}});
+  const doc=p=>({id:p.split("/").pop(),path:p,
+    get:async()=>snapDoc(p),
+    set:async d=>{store[p]=JSON.parse(JSON.stringify(d));fire()},
+    update:async d=>{if(!store[p])throw{code:"invalid_argument"};Object.assign(store[p],JSON.parse(JSON.stringify(d)));fire()},
+    delete:async()=>{delete store[p];fire()},
+    onSnapshot:next=>{const f=()=>next(snapDoc(p));subs.push(f);setTimeout(f,0);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}}});
+  const col=c=>({path:c,doc:id=>doc(c+"/"+(id||("demo"+Date.now().toString(36)+(++n)))),
+    onSnapshot:next=>{const f=()=>{const docs=Object.keys(store).filter(k=>colOf(k)===c).map(snapDoc);next({docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}})};subs.push(f);setTimeout(f,0);return()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}}});
+  return {doc,collection:col};
+}
+function demoSeed(){
+  const st={};const now=Date.now();let i=0;
+  const R=(id,o)=>{st["recipients/"+id]={createdAt:now,...o}};
+  R("milo",{type:"kid",name:"Milo",age:9,order:1,color:"green",budget:650});
+  R("hazel",{type:"kid",name:"Hazel",age:6,order:2,color:"red",budget:600});
+  R("theo",{type:"kid",name:"Theo",age:4,order:3,color:"gold",budget:450});
+  R("mom",{type:"parent",name:"Mom",spouseName:"Dad",order:1,color:"plum",budget:null});
+  R("dad",{type:"parent",name:"Dad",spouseName:"Mom",order:2,color:"blue",budget:null});
+  const fam=[["ruth","Grandma Ruth","Grandparent","Hartley side","Loves her garden. Size M sweaters."],["dale","Grandpa Dale","Grandparent","Hartley side",""],
+    ["jo","Nana Jo","Grandparent","Bennett side","Prefers experiences over stuff"],["kate","Aunt Kate & Uncle Ben","Sibling","Bennett side","Game night people"],
+    ["ava","Cousin Ava","Niece / Nephew","Bennett side","Age 10, into crafts"],["leo","Cousin Leo","Niece / Nephew","Bennett side","Age 7, cars cars cars"],
+    ["carter","Ms. Carter","Teacher","Teachers & coaches",""],["ramirez","Coach Ramirez","Coach","Teachers & coaches","Soccer coach"],
+    ["nguyen","The Nguyens","Neighbor","Neighbors & friends",""],["sampriya","Sam & Priya","Friend","Neighbors & friends",""]];
+  fam.forEach(([id,name,rel,hh,notes])=>R(id,{type:"family",name,relationship:rel,household:hh,notes,budget:null}));
+  const G=(rid,name,est,o={})=>{st["gifts/demo"+(++i)]={recipientId:rid,stage:o.w?"wish":"plan",name,description:o.d||"",est,actual:o.a??null,
+    status:o.st||"planning",source:o.s||"none",priority:o.p||"",reimbursable:!!o.r,link:o.store?"https://www."+o.store+"/":"",store:"",
+    notes:o.n||"",tracking:o.t||"",image:"",createdAt:now+i,updatedAt:now+i}};
+  // Milo
+  G("milo","LEGO Technic monster truck",50,{s:"santa",st:"wrapped",a:44.99,store:"target.com",p:"really"});
+  G("milo","Kids’ refractor telescope",89,{s:"santa",st:"arrived",a:79.99,store:"amazon.com",r:1,n:"Hide in the garage attic"});
+  G("milo","Foam dart blaster",35,{s:"santa",st:"planning",store:"walmart.com",p:"nice"});
+  G("milo","Rock tumbler kit",70,{s:"parents",st:"ordered",a:64.5,store:"amazon.com",r:1,t:"Arrives Dec 9"});
+  G("milo","Dragon fantasy book box set",60,{s:"parents",st:"ordered",a:54,store:"barnesandnoble.com",r:1,p:"really"});
+  G("milo","Bike lights & bell",25,{s:"parents",st:"idea"});
+  G("milo","Trading card booster packs (3)",15,{s:"stocking",st:"arrived",a:14.97});
+  G("milo","Speed cube",10,{s:"stocking",st:"planning",store:"amazon.com"});
+  G("milo","Glow sticks",6,{s:"stocking",st:"wrapped",a:5});
+  G("milo","Racing game for the console",60,{w:1,p:"really"});
+  G("milo","Mini camera drone",120,{w:1,p:"nice",store:"bestbuy.com"});
+  G("milo","Pet snake + terrarium",150,{w:1,p:"idea",n:"Maybe next year"});
+  // Hazel
+  G("hazel","Woodland critter dollhouse",60,{s:"santa",st:"wrapped",a:59.99,store:"target.com",p:"really"});
+  G("hazel","Double-sided art easel",75,{s:"santa",st:"ordered",a:68,store:"amazon.com",r:1,t:"Shipped, arriving Dec 6"});
+  G("hazel","Unicorn plush",20,{s:"santa",st:"planning"});
+  G("hazel","Ballet slippers + leotard",40,{s:"parents",st:"arrived",a:38.5,n:"Size 12 kids"});
+  G("hazel","Magnetic building tiles (48 pc)",65,{s:"parents",st:"planning",store:"costco.com",r:1});
+  G("hazel","Hair clips",8,{s:"stocking",st:"wrapped",a:7.99});
+  G("hazel","Mini sketchbook + gel pens",12,{s:"stocking",st:"planning",r:1});
+  G("hazel","Bath bombs",10,{s:"stocking",st:"idea"});
+  G("hazel","Roller skates",55,{w:1,p:"really",n:"Light-up wheels!"});
+  G("hazel","18-inch doll",115,{w:1,p:"nice"});
+  G("hazel","Karaoke microphone",25,{w:1,p:"idea"});
+  // Theo
+  G("theo","Balance bike",90,{s:"santa",st:"ordered",a:84.99,store:"rei.com",p:"really"});
+  G("theo","Big yellow dump truck",30,{s:"santa",st:"planning",store:"target.com"});
+  G("theo","Wooden train set",50,{s:"parents",st:"arrived",a:44,r:1});
+  G("theo","Picture book bundle",30,{s:"parents",st:"planning",r:1,store:"amazon.com"});
+  G("theo","Bath crayons",6,{s:"stocking",st:"arrived",a:5.49});
+  G("theo","Mini cars 5-pack",8,{s:"stocking",st:"planning"});
+  G("theo","Bubble wand",4,{s:"stocking",st:"idea"});
+  G("theo","Play kitchen",120,{w:1,p:"nice"});
+  G("theo","Dinosaur flashlight",15,{w:1,p:"idea"});
+  G("milo","Comic book (from Hazel & Theo)",12,{s:"siblings",st:"arrived",a:11});
+  G("hazel","Friendship necklace (from Milo & Theo)",15,{s:"siblings",st:"planning"});
+  G("theo","Squishy dino (from Milo & Hazel)",10,{s:"siblings",st:"ordered",a:9.5});
+  G("mom","Cozy robe",65,{s:"spouse",st:"ordered",a:58});
+  G("mom","Handprint ornament",12,{s:"fromkids",st:"wrapped",a:10});
+  G("mom","Fancy chocolate",15,{s:"stocking",st:"planning"});
+  G("dad","Golf balls",40,{s:"spouse",st:"arrived",a:38});
+  G("dad","“World’s Best Dad” mug",14,{s:"fromkids",st:"planning"});
+  // Extended family
+  G("ruth","Framed family photo",45,{st:"wrapped",a:42});
+  G("ruth","Garden kneeler",30,{w:1});
+  G("dale","Smoker wood chip sampler",35,{st:"arrived",a:32});
+  G("jo","Custom photo calendar",30,{st:"ordered",a:27.5});
+  G("jo","Spa day gift card",50,{w:1});
+  G("kate","Bird-themed board game",55,{st:"planning",store:"target.com"});
+  G("ava","Friendship bracelet kit",20,{st:"arrived",a:18});
+  G("leo","Race car track set",25,{st:"planning"});
+  G("carter","Coffee shop gift card",25,{st:"wrapped",a:25});
+  G("ramirez","Insulated tumbler",25,{st:"planning"});
+  G("nguyen","Cookie plate",15,{st:"idea",n:"Bake Dec 20"});
+  G("sampriya","Candle + card",20,{w:1});
+  st["settings/main"]={totalBudget:2400,familyBudget:500,setupDone:true,reimbOn:true,reimbLabel:"the homeschool scholarship"};
+  return st;
+}
+let demoUnsubs=[];
+function setDemo(on){
+  if(on===S.demo)return;
+  demoUnsubs.forEach(u=>u());demoUnsubs=[];
+  S.demo=on;
+  try{localStorage.setItem("clhq-demo",on?"1":"0")}catch(e){}
+  if(on){
+    const seed=demoSeed();S.demoDb=memDb(seed);
+    const rec={},gifts=[];
+    Object.keys(seed).forEach(k=>{const [c,id]=k.split("/");if(c==="recipients")rec[id]={id,...seed[k]};else if(c==="gifts")gifts.push({id,...seed[k]})});
+    DATA.demo={recipients:rec,gifts,settings:{...seed["settings/main"]}};
+    const db=S.demoDb;
+    demoUnsubs.push(db.collection("recipients").onSnapshot(snap=>{const m={};snap.docs.forEach(d=>{m[d.id]={id:d.id,...d.data()}});DATA.demo.recipients=m;applySource();schedule()}));
+    demoUnsubs.push(db.collection("gifts").onSnapshot(snap=>{DATA.demo.gifts=snap.docs.map(d=>({id:d.id,...d.data()}));applySource();schedule()}));
+    demoUnsubs.push(db.doc("settings/main").onSnapshot(snap=>{DATA.demo.settings=snap.exists?{...snap.data()}:{};applySource();schedule()}));
+  }else{DATA.demo=null;S.demoDb=null}
+  applySource();
+  S.shop={person:"",source:"",status:"",priority:"",store:"",reimb:""};S.kidTab={};S.lastKid=null;S.lastParent=null;S.peek={};
+  const t=$("#demoToggle");if(t)t.checked=on;
+  document.body.classList.toggle("demo",on);
+  renderBanner();
+  if(route().name==="kid")location.replace(on?"#kids":"#home");
+  render();
+}
+
+/* ---------- Supabase connection ---------- */
+const SB_URL="https://bdkhzeyrnqnbhgjizdua.supabase.co";
+const SB_KEY="sb_publishable_lm1KvXYnxNOZF8Cuo7nexQ_p1GbXiQD";
+let sb=null,hhDb=null;
+const newId=()=>(crypto.randomUUID?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2))).replace(/-/g,"").slice(0,20);
+function sbDb(hid){
+  const cache={recipients:new Map(),gifts:new Map(),settings:null};
+  const listeners={recipients:[],gifts:[],settings:[]};
+  const meta={fromCache:false,hasPendingWrites:false};
+  const snapDoc=(id,d)=>({id,exists:!!d,data:()=>d&&JSON.parse(JSON.stringify(d)),metadata:meta});
+  const emit=t=>{
+    if(t==="settings"){const sn=snapDoc("main",cache.settings);listeners.settings.forEach(f=>f(sn));return}
+    const docs=[...cache[t]].map(([id,d])=>snapDoc(id,d));
+    listeners[t].forEach(f=>f({docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:meta}));
+  };
+  async function load(t){
+    if(t==="settings"){
+      const {data,error}=await sb.from("settings").select("data").eq("household_id",hid).maybeSingle();
+      if(error)throw error;cache.settings=data?data.data:null;
+    }else{
+      const {data,error}=await sb.from(t).select("id,data").eq("household_id",hid);
+      if(error)throw error;cache[t]=new Map(data.map(r=>[r.id,r.data]));
+    }
+    emit(t);
+  }
+  const timers={};
+  const reload=t=>{clearTimeout(timers[t]);timers[t]=setTimeout(()=>load(t).catch(e=>console.error(e)),150)};
+  const ch=sb.channel("hh-"+hid);
+  ["recipients","gifts","settings"].forEach(t=>ch.on("postgres_changes",{event:"*",schema:"public",table:t,filter:"household_id=eq."+hid},()=>reload(t)));
+  ch.subscribe();
+  const fail=e=>{throw {code:e&&(e.code==="42501"||e.code==="PGRST301")?"invalid_argument":"unavailable",message:e&&e.message}};
+  function ref(t,id){
+    const isS=t==="settings";
+    const r={id,
+      async set(d){
+        d=JSON.parse(JSON.stringify(d));
+        if(isS){cache.settings=d;emit(t);const {error}=await sb.from("settings").upsert({household_id:hid,data:d});if(error){reload(t);fail(error)}}
+        else{cache[t].set(id,d);emit(t);const {error}=await sb.from(t).upsert({household_id:hid,id,data:d});if(error){reload(t);fail(error)}}
+      },
+      async update(p){const cur=isS?cache.settings:cache[t].get(id);if(!cur)throw {code:"invalid_argument"};return r.set({...cur,...p})},
+      async delete(){if(isS)return;cache[t].delete(id);emit(t);const {error}=await sb.from(t).delete().eq("household_id",hid).eq("id",id);if(error){reload(t);fail(error)}},
+      onSnapshot(next,err){listeners[t].push(next);load(t).catch(e=>{console.error(e);err&&err({code:"unavailable"})});return()=>{}}
+    };
+    return r;
+  }
+  return {
+    doc:path=>{const [c,id]=path.split("/");return ref(c,id)},
+    collection:c=>({doc:id=>ref(c,id||newId()),onSnapshot:(next,err)=>{listeners[c].push(next);load(c).catch(e=>{console.error(e);err&&err({code:"unavailable"})});return()=>{}}}),
+    reloadAll:()=>["recipients","gifts","settings"].forEach(reload),
+    close:()=>sb.removeChannel(ch)
+  };
+}
+function connect(hid){
+  const db=sbDb(hid);hhDb=db;
+  S.realDb=db;S.dbState="ok";S.loaded={r:false,g:false,s:false};S.confirmed={r:false,g:false,s:false};applySource();
+  const timer=setTimeout(()=>{if(!(S.loaded.r&&S.loaded.g&&S.loaded.s)){S.slow=true;S.loaded={r:true,g:true,s:true};renderBanner();render()}},10000);
+  const done=()=>{if(S.confirmed.r&&S.confirmed.g&&S.confirmed.s){clearTimeout(timer);if(S.slow){S.slow=false;renderBanner()}}};
+  const onErr=()=>{clearTimeout(timer);S.dbState="error";S.loaded={r:true,g:true,s:true};renderBanner();render()};
+  db.collection("recipients").onSnapshot(snap=>{const m={};snap.docs.forEach(d=>{m[d.id]={id:d.id,...d.data()}});DATA.real.recipients=m;applySource();S.loaded.r=S.confirmed.r=true;done();schedule()},onErr);
+  db.collection("gifts").onSnapshot(snap=>{DATA.real.gifts=snap.docs.map(d=>({id:d.id,...d.data()}));applySource();S.loaded.g=S.confirmed.g=true;done();schedule()},onErr);
+  db.doc("settings/main").onSnapshot(snap=>{DATA.real.settings=snap.exists?{...snap.data()}:{};applySource();S.loaded.s=S.confirmed.s=true;done();schedule()},onErr);
+}
+window.addEventListener("focus",()=>{if(hhDb)hhDb.reloadAll()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&hhDb)hhDb.reloadAll()});
+
+function renderBanner(){
+  const b=$("#banner");let h="",cls="";
+  if(S.demo&&!S.user){h=`You’re looking at a demo with a made-up family. <button class="link-btn" data-g="exitdemo">Start your own list →</button>`}
+  else if(S.demo){b.innerHTML="";return}
+  else if(S.dbState==="error"){cls="err";h="Lost the connection to your list. Check your internet and reload the page."}
+  else if(S.slow){h="Still reaching your saved list. What you see may be out of date until it connects."}
+  b.innerHTML=h?`<div class="banner ${cls}"><div class="wrap">${h}</div></div>`:"";
+}
+
+/* ---------- auth & household ---------- */
+S.view="loading";S.auth={email:"",sent:false,busy:false,err:"",code:""};S.user=null;S.household=null;S.memberships=[];S.people=null;
+S.wiz=null;
+function wizBlank(){return {kids:[{name:"",age:""}],parentsOn:true,p1:"Mom",p2:"Dad",reimbOn:false,reimbLabel:"",invite:"",busy:false,err:""}}
+async function boot(){
+  if(!window.supabase){S.view="fatal";render();return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb.auth.onAuthStateChange((ev,sess)=>{
+    if((ev==="SIGNED_IN"||ev==="INITIAL_SESSION")&&sess&&!S.user)setTimeout(()=>enter(sess),0);
+    if(ev==="SIGNED_OUT"&&S.user){S.user=null;location.hash="";location.reload()}
+  });
+  const {data}=await sb.auth.getSession();
+  if(data.session){if(!S.user)enter(data.session)}
+  else{
+    const errDesc=new URLSearchParams(location.hash.slice(1)).get("error_description");
+    if(errDesc){S.auth.err="That sign-in link has expired or was already used. Send yourself a new one.";history.replaceState(null,"",location.pathname)}
+    S.view="auth";render();
+  }
+}
+async function enter(session){
+  if(S.user&&S.user.id===session.user.id)return;
+  S.user=session.user;S.view="loading";render();
+  if(/access_token|refresh_token|type=/.test(location.hash))history.replaceState(null,"",location.pathname+"#home");
+  try{await sb.rpc("accept_invites")}catch(e){}
+  await loadMemberships();
+  if(!S.memberships.length){S.view="onboard";render();return}
+  let pick=null;try{pick=localStorage.getItem("clhq-household")}catch(e){}
+  const m=S.memberships.find(x=>x.household_id===pick)||S.memberships[0];
+  openHousehold(m.household_id);
+}
+async function loadMemberships(){
+  const {data,error}=await sb.from("household_members").select("household_id,households(id,name)").eq("user_id",S.user.id);
+  S.memberships=error?[]:data.filter(x=>x.households).map(x=>({household_id:x.household_id,name:x.households.name}));
+}
+function openHousehold(hid){
+  if(hhDb)hhDb.close();
+  const m=S.memberships.find(x=>x.household_id===hid);
+  S.household={id:hid,name:m?.name||"Our family"};S.people=null;
+  try{localStorage.setItem("clhq-household",hid)}catch(e){}
+  DATA.real={recipients:{},gifts:[],settings:{}};
+  connect(hid);S.view="app";renderBanner();render();
+}
+async function loadPeople(){
+  if(!S.household)return;
+  const hid=S.household.id;
+  const [m,i]=await Promise.all([
+    sb.from("household_members").select("user_id,email,joined_at").eq("household_id",hid).order("joined_at"),
+    sb.from("household_invites").select("id,email,created_at").eq("household_id",hid).order("created_at")
+  ]);
+  S.people={members:m.data||[],invites:i.data||[]};render();
+}
+const KID_CYCLE=["green","red","gold","blue","plum"];
+async function saveSetup(){
+  const w=S.wiz;w.err="";
+  const kids=w.kids.map(k=>({name:k.name.trim(),age:k.age})).filter(k=>k.name);
+  w.busy=true;render();
+  try{
+    const hid=S.household.id;
+    const rows=kids.map((k,i)=>({household_id:hid,id:newId(),data:{type:"kid",name:k.name,age:num(k.age),order:i+1,color:KID_CYCLE[i%KID_CYCLE.length],budget:null,createdAt:Date.now()}}));
+    if(w.parentsOn){
+      const a=(w.p1||"").trim()||"Mom",b=(w.p2||"").trim();
+      rows.push({household_id:hid,id:"p1",data:{type:"parent",name:a,spouseName:b||"",order:1,color:"plum",budget:null,createdAt:Date.now()}});
+      if(b)rows.push({household_id:hid,id:"p2",data:{type:"parent",name:b,spouseName:a,order:2,color:"blue",budget:null,createdAt:Date.now()}});
+    }
+    if(rows.length){const {error}=await sb.from("recipients").upsert(rows);if(error)throw error}
+    const inv=(w.invite||"").trim().toLowerCase();
+    if(inv&&inv!==(S.user.email||"").toLowerCase()){const {error}=await sb.from("household_invites").insert({household_id:hid,email:inv});if(error&&error.code!=="23505")throw error}
+    const {error}=await sb.from("settings").upsert({household_id:hid,data:{...S.settings,setupDone:true,reimbOn:!!w.reimbOn,reimbLabel:(w.reimbLabel||"").trim()}});
+    if(error)throw error;
+    DATA.real.settings={...DATA.real.settings,setupDone:true,reimbOn:!!w.reimbOn,reimbLabel:(w.reimbLabel||"").trim()};applySource();
+    S.wiz=null;hhDb.reloadAll();location.hash="#home";toast(inv?"You’re all set. "+inv+" can sign in to join you.":"You’re all set");
+  }catch(e){console.error(e);w.busy=false;w.err="Couldn’t save that. Check your connection and try again.";render()}
+}
+
+/* ---------- gate screens ---------- */
+const GATE_STAR='<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.5 6.6L21 9.2l-5 4.4 1.6 6.8L12 16.8 6.4 20.4 8 13.6 3 9.2l6.5-.6z"/></svg>';
+function viewGate(){
+  if(S.view==="fatal")return `<div class="gate-card card"><h1>Couldn’t load</h1><p class="muted">Something blocked the app from loading. Check your connection and reload.</p></div>`;
+  if(S.view==="loading")return `<div class="loading">Opening your list…</div>`;
+  if(S.view==="auth"){
+    const a=S.auth;
+    return `<div class="gate">
+      <div class="gate-hero"><div class="gate-star">${GATE_STAR}</div><h1>Christmas List HQ</h1><p>One shared plan for every gift. Wish lists, who it’s from, what’s bought and what you’re spending, on both your phones.</p></div>
+      <div class="card gate-card">
+      ${a.sent?`<h2>Check your email</h2><p class="muted">We sent a sign-in link to <b style="color:var(--ink)">${esc(a.email)}</b>. Open it on this device. It can take a minute to arrive.</p>
+        <form data-g="code" class="gate-form"><label class="field"><span class="lbl">Or type the 6-digit code from the email</span><input class="inp code-inp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" value="${esc(a.code)}" data-gin="code"></label>
+        ${a.err?`<p class="gate-err">${esc(a.err)}</p>`:""}
+        <button class="btn primary wide" type="submit"${a.busy?" disabled":""}>${a.busy?"Checking…":"Sign in with code"}</button></form>
+        <p class="gate-small"><button class="link-btn" data-g="restart">Use a different email</button> · <button class="link-btn" data-g="resend">Send it again</button></p>`
+      :`<h2>Sign in or create your list</h2><p class="muted">Enter your email and we’ll send you a link. No password needed.</p>
+        <form data-g="send" class="gate-form"><label class="field"><span class="lbl">Email</span><input class="inp" type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" value="${esc(a.email)}" data-gin="email" required></label>
+        ${a.err?`<p class="gate-err">${esc(a.err)}</p>`:""}
+        <button class="btn primary wide" type="submit"${a.busy?" disabled":""}>${a.busy?"Sending…":"Email me a sign-in link"}</button></form>
+        <p class="gate-small">Joining your spouse’s list? Have them invite your email from Settings first, then sign in here.</p>`}
+      </div>
+      <p class="gate-demo"><button class="btn ghost" data-g="demo">See a demo first</button></p>
+    </div>`;
+  }
+  if(S.view==="onboard"){
+    const a=S.auth;
+    return `<div class="gate"><div class="gate-hero"><div class="gate-star">${GATE_STAR}</div><h1>Welcome!</h1><p>Let’s set up your family’s list.</p></div>
+      <div class="card gate-card"><form data-g="household" class="gate-form">
+        <label class="field"><span class="lbl">What should we call your household?</span><input class="inp" name="hname" placeholder="e.g. The Andersons" maxlength="60" value="${esc(a.hname||"")}" data-gin="hname"></label>
+        ${a.err?`<p class="gate-err">${esc(a.err)}</p>`:""}
+        <button class="btn primary wide" type="submit"${a.busy?" disabled":""}>${a.busy?"Creating…":"Continue"}</button></form>
+        <p class="gate-small">Expecting to join someone else’s list instead? Ask them to invite <b>${esc(S.user?.email||"")}</b> from their Settings, then <button class="link-btn" data-g="recheck">check again</button>.</p>
+        <p class="gate-small"><button class="link-btn" data-g="signout">Sign out</button></p></div></div>`;
+  }
+  return "";
+}
+function viewSetup(){
+  if(!S.wiz)S.wiz=wizBlank();
+  const w=S.wiz;
+  return `<div class="gate wide-gate"><div class="gate-hero"><div class="gate-star">${GATE_STAR}</div><h1>Who are you shopping for?</h1><p>You can change all of this later in Settings.</p></div>
+  <form class="card gate-card" data-g="setup">
+    <h3 class="wiz-h">Your kids</h3>
+    <div class="wiz-kids">${w.kids.map((k,i)=>`<div class="wiz-row"><input class="inp" placeholder="Name" value="${esc(k.name)}" data-gin="kid:${i}:name" maxlength="40"><input class="inp age" placeholder="Age" inputmode="numeric" value="${esc(k.age)}" data-gin="kid:${i}:age" maxlength="3">${w.kids.length>1?`<button type="button" class="icon-btn" data-g="rmkid" data-i="${i}" aria-label="Remove">${I.close}</button>`:""}</div>`).join("")}</div>
+    <button type="button" class="btn sm" data-g="addkid">${I.plus} Add another kid</button>
+    <p class="hint">No kids, or just shopping for grown-ups? Leave this blank.</p>
+
+    <h3 class="wiz-h">The two of you</h3>
+    <label class="switch"><input type="checkbox" data-gin="parentsOn"${w.parentsOn?" checked":""}><span><b>Track gifts for each other too</b><small>Adds a page for each of you, with gift names hidden until you tap to see them.</small></span></label>
+    <div class="row2"${w.parentsOn?"":" hidden"}><label class="field"><span class="lbl">First person</span><input class="inp" value="${esc(w.p1)}" data-gin="p1" maxlength="30"></label><label class="field"><span class="lbl">Second person <small>optional</small></span><input class="inp" value="${esc(w.p2)}" data-gin="p2" maxlength="30"></label></div>
+
+    <h3 class="wiz-h">Shopping together?</h3>
+    <label class="field"><span class="lbl">Your spouse or partner’s email <small>optional</small></span><input class="inp" type="email" placeholder="partner@example.com" value="${esc(w.invite)}" data-gin="invite"></label>
+    <p class="hint" style="margin-top:-6px">They sign in with that email and land in this same list. Everything you change shows up for both of you.</p>
+
+    <h3 class="wiz-h">Reimbursements</h3>
+    <label class="switch"><input type="checkbox" data-gin="reimbOn"${w.reimbOn?" checked":""}><span><b>Some purchases get paid back</b><small>Like a school scholarship, HSA or work stipend. Adds a 🎓 toggle to each gift and shows spending after reimbursements.</small></span></label>
+    <label class="field"${w.reimbOn?"":" hidden"}><span class="lbl">Paid back by <small>optional</small></span><input class="inp" placeholder="e.g. our homeschool scholarship" value="${esc(w.reimbLabel)}" data-gin="reimbLabel" maxlength="60"></label>
+
+    ${w.err?`<p class="gate-err">${esc(w.err)}</p>`:""}
+    <button class="btn primary wide" type="submit"${w.busy?" disabled":""}>${w.busy?"Saving…":"Start planning"}</button>
+  </form></div>`;
+}
+
+/* ---------- settings page ---------- */
+function viewSettings(){
+  if(S.demo)return `<div class="page-head"><div><h1>Settings</h1><p>Settings aren’t available in demo mode.</p></div></div><button class="btn" data-g="exitdemo">${S.user?"Turn off demo mode":"Start your own list"}</button>`;
+  if(!S.people)loadPeople();
+  const ks=kids(),ps=parents();const me=S.user?.id;
+  const P=S.people;
+  return `<div class="page-head"><div><div class="eyebrow">Settings</div><h1>${esc(S.household?.name||"Our family")}</h1><p>Signed in as ${esc(S.user?.email||"")}</p></div></div>
+  <div class="set-grid">
+  <section class="card card-pad"><h2 class="set-h">Household name</h2>
+    <form data-g="rename" class="set-inline"><input class="inp" name="hname" value="${esc(S.household?.name||"")}" maxlength="60"><button class="btn" type="submit">Save</button></form></section>
+
+  <section class="card card-pad"><h2 class="set-h">Who can sign in</h2>
+    <p class="hint" style="margin-top:0">Everyone here sees and edits the same list.</p>
+    ${P?`<ul class="set-list">${P.members.map(m=>`<li><span class="grow">${esc(m.email||"Member")}${m.user_id===me?" <span class='muted'>(you)</span>":""}</span>${P.members.length>1?`<button class="btn sm ghost danger" data-g="rmmember" data-uid="${esc(m.user_id)}" data-email="${esc(m.email||"")}">${m.user_id===me?"Leave":"Remove"}</button>`:""}</li>`).join("")}
+      ${P.invites.map(v=>`<li><span class="grow">${esc(v.email)} <span class="muted">· invited, hasn’t signed in yet</span></span><button class="btn sm ghost danger" data-g="rminvite" data-id="${esc(v.id)}">Cancel</button></li>`).join("")}</ul>`:`<p class="muted">Loading…</p>`}
+    <form data-g="invite" class="set-inline"><input class="inp" type="email" name="email" placeholder="Invite by email" autocomplete="off"><button class="btn primary" type="submit">Invite</button></form>
+    <p class="hint">There’s no invite email. Send them this: <b style="color:var(--ink)">Go to ${esc(location.host||"christmaslisthq.vercel.app")} and sign in with this email address.</b> <button class="link-btn" data-g="copyinvite">Copy</button></p>
+  </section>
+
+  <section class="card card-pad"><h2 class="set-h">Kids</h2>
+    <ul class="set-list">${ks.map(k=>`<li><span class="dot c-${kidColor(k)}"></span><input class="inp" value="${esc(k.name)}" data-rset="${esc(k.id)}:name" maxlength="40" aria-label="Name"><input class="inp age" value="${k.age!=null?esc(k.age):""}" placeholder="Age" inputmode="numeric" data-rset="${esc(k.id)}:age" aria-label="Age"><button class="icon-btn" data-g="rmrecip" data-id="${esc(k.id)}" aria-label="Remove ${esc(k.name)}">${I.close}</button></li>`).join("")||`<li class="muted">No kids added.</li>`}</ul>
+    <form data-g="addkid2" class="set-inline"><input class="inp" name="name" placeholder="Add a kid’s name" maxlength="40"><input class="inp age" name="age" placeholder="Age" inputmode="numeric"><button class="btn" type="submit">Add</button></form>
+  </section>
+
+  <section class="card card-pad"><h2 class="set-h">The two of you</h2>
+    <p class="hint" style="margin-top:0">Pages for gifts you give each other. Names show as “From ___” on the other person’s page.</p>
+    <ul class="set-list">${ps.map(k=>`<li><span class="dot c-${kidColor(k)}"></span><input class="inp" value="${esc(k.name)}" data-rset="${esc(k.id)}:name" maxlength="30" aria-label="Name"><button class="icon-btn" data-g="rmrecip" data-id="${esc(k.id)}" aria-label="Remove ${esc(k.name)}">${I.close}</button></li>`).join("")||`<li class="muted">Turned off.</li>`}</ul>
+    ${ps.length<2?`<form data-g="addparent" class="set-inline"><input class="inp" name="name" placeholder="${ps.length?"Add the other person":"Add a person, e.g. Mom"}" maxlength="30"><button class="btn" type="submit">Add</button></form>`:""}
+  </section>
+
+  <section class="card card-pad"><h2 class="set-h">Reimbursements</h2>
+    <label class="switch"><input type="checkbox" data-sset="reimbOn"${S.settings.reimbOn?" checked":""}><span><b>Some purchases get paid back</b><small>Adds a 🎓 toggle to gifts and shows spending after reimbursements.</small></span></label>
+    ${S.settings.reimbOn?`<label class="field"><span class="lbl">Paid back by</span><input class="inp" value="${esc(S.settings.reimbLabel||"")}" placeholder="e.g. our homeschool scholarship" data-sset="reimbLabel" maxlength="60"></label>`:""}
+  </section>
+
+  <section class="card card-pad"><h2 class="set-h">Account</h2>
+    ${S.memberships.length>1?`<label class="field"><span class="lbl">Switch list</span><select class="inp" data-g="switchhh">${S.memberships.map(m=>`<option value="${esc(m.household_id)}"${m.household_id===S.household?.id?" selected":""}>${esc(m.name)}</option>`).join("")}</select></label>`:""}
+    <button class="btn" data-g="signout">Sign out</button>
+  </section>
+  </div>`;
+}
+async function gateDo(fn){try{return await fn()}catch(e){console.error(e);toast("Couldn’t save that. Check your connection and try again.");return null}}
+const AUTH_ERR=e=>{const m=(e&&e.message)||"";if(/rate|too many|security purposes/i.test(m))return "Too many sign-in emails in a short time. Wait a minute and try again.";if(/invalid|expired/i.test(m))return "That code didn’t work. Check it, or send a new one.";return m||"Something went wrong. Try again."};
+async function sendLink(){
+  const a=S.auth;a.err="";a.email=(a.email||"").trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email)){a.err="Enter a valid email address.";render();return}
+  a.busy=true;render();
+  const {error}=await sb.auth.signInWithOtp({email:a.email,options:{emailRedirectTo:location.origin+location.pathname}});
+  a.busy=false;if(error)a.err=AUTH_ERR(error);else{a.sent=true;a.code=""}render();
+}
+document.addEventListener("input",e=>{
+  const k=e.target.dataset&&e.target.dataset.gin;if(!k)return;
+  const v=e.target.type==="checkbox"?e.target.checked:e.target.value;
+  if(k.startsWith("kid:")){const [,i,f]=k.split(":");S.wiz.kids[+i][f]=v;return}
+  if(S.view==="app"&&S.wiz&&k in S.wiz){S.wiz[k]=v;if(e.target.type==="checkbox")render();return}
+  S.auth[k]=v;
+});
+document.addEventListener("change",async e=>{
+  const el=e.target;
+  if(el.dataset&&el.dataset.gin&&el.type==="checkbox"&&S.wiz){S.wiz[el.dataset.gin]=el.checked;render();return}
+  if(el.matches("[data-rset]")){
+    const [id,f]=el.dataset.rset.split(":");const r=S.recipients[id];if(!r)return;
+    let v=el.value.trim();if(f==="name"&&!v){el.value=r.name;return}
+    if(f==="age"){v=num(v)}
+    if(r[f]===v)return;
+    const patch={[f]:v};
+    if(f==="name"&&r.type==="parent"){const other=parents().find(x=>x.id!==id);if(other)await gateDo(()=>S.db.collection("recipients").doc(other.id).update({spouseName:v}))}
+    await write(()=>S.db.collection("recipients").doc(id).update(patch),"Saved");
+  }else if(el.matches("[data-sset]")){
+    const f=el.dataset.sset;const v=el.type==="checkbox"?el.checked:el.value.trim();
+    await write(()=>S.db.doc("settings/main").set({...S.settings,[f]:v}),"Saved");
+  }else if(el.matches('[data-g="switchhh"]')){openHousehold(el.value)}
+});
+document.addEventListener("submit",async e=>{
+  const f=e.target;const g=f.dataset&&f.dataset.g;if(!g)return;e.preventDefault();
+  if(g==="send")return sendLink();
+  if(g==="code"){
+    const a=S.auth;a.err="";const token=(a.code||"").replace(/\s/g,"");if(token.length<6){a.err="Enter the code from the email.";render();return}
+    a.busy=true;render();
+    const {error}=await sb.auth.verifyOtp({email:a.email,token,type:"email"});
+    a.busy=false;if(error){a.err=AUTH_ERR(error);render()}
+    return;
+  }
+  if(g==="household"){
+    const a=S.auth;a.err="";a.busy=true;render();
+    const {data,error}=await sb.rpc("create_household",{p_name:(a.hname||"").trim()||"Our family"});
+    a.busy=false;if(error){a.err="Couldn’t create your list. Try again.";render();return}
+    await loadMemberships();openHousehold(data);return;
+  }
+  if(g==="setup")return saveSetup();
+  if(g==="rename"){
+    const name=f.hname.value.trim();if(!name)return;
+    const {error}=await sb.from("households").update({name}).eq("id",S.household.id);
+    if(error){toast("Couldn’t rename. Try again.");return}
+    S.household.name=name;await loadMemberships();toast("Saved");render();return;
+  }
+  if(g==="invite"){
+    const em=f.email.value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast("Enter a valid email");return}
+    if(S.people&&S.people.members.some(m=>(m.email||"")===em)){toast("They’re already on this list");return}
+    const {error}=await sb.from("household_invites").insert({household_id:S.household.id,email:em});
+    if(error&&error.code!=="23505"){toast("Couldn’t add that invite. Try again.");return}
+    f.reset();toast(em+" can now sign in to join");loadPeople();return;
+  }
+  if(g==="addkid2"){
+    const name=f.name.value.trim();if(!name)return;
+    const order=Math.max(0,...kids().map(k=>k.order||0))+1;
+    await write(()=>S.db.collection("recipients").doc().set({type:"kid",name,age:num(f.age.value),order,color:KID_CYCLE[kids().length%KID_CYCLE.length],budget:null,createdAt:Date.now()}),name+" added");
+    return;
+  }
+  if(g==="addparent"){
+    const name=f.name.value.trim();if(!name)return;
+    const ps=parents();const other=ps[0];
+    const id=ps.some(p=>p.id==="p1")?"p2":"p1";
+    await write(()=>S.db.collection("recipients").doc(id).set({type:"parent",name,spouseName:other?other.name:"",order:other?2:1,color:other?"blue":"plum",budget:null,createdAt:Date.now()}),name+" added");
+    if(other)await gateDo(()=>S.db.collection("recipients").doc(other.id).update({spouseName:name}));
+    return;
+  }
+});
+document.addEventListener("click",async e=>{
+  const el=e.target.closest("[data-g]");if(!el||el.tagName==="FORM"||el.tagName==="SELECT")return;
+  const g=el.dataset.g;
+  if(g==="demo"){setDemo(true);location.hash="#home";return}
+  if(g==="exitdemo"){setDemo(false);return}
+  if(g==="restart"){S.auth={email:S.auth.email,sent:false,busy:false,err:"",code:""};render();return}
+  if(g==="resend"){S.auth.sent=false;await sendLink();if(!S.auth.err)toast("Sent another link");return}
+  if(g==="signout"){await sb.auth.signOut();try{localStorage.removeItem("clhq-household")}catch(x){}location.hash="";location.reload();return}
+  if(g==="recheck"){try{await sb.rpc("accept_invites")}catch(x){}await loadMemberships();if(S.memberships.length)openHousehold(S.memberships[0].household_id);else toast("No invite found for "+(S.user?.email||"this email")+" yet");return}
+  if(g==="addkid"){S.wiz.kids.push({name:"",age:""});render();setTimeout(()=>{const ins=document.querySelectorAll(".wiz-row input:first-child");ins[ins.length-1]?.focus()},30);return}
+  if(g==="rmkid"){S.wiz.kids.splice(+el.dataset.i,1);render();return}
+  if(g==="copyinvite"){try{await navigator.clipboard.writeText(`Go to https://${location.host||"christmaslisthq.vercel.app"} and sign in with this email address to join our Christmas list.`);toast("Copied")}catch(x){toast("Couldn’t copy. Select the text instead.")}return}
+  if(g==="rminvite"){await sb.from("household_invites").delete().eq("id",el.dataset.id);loadPeople();return}
+  if(g==="rmmember"){
+    const self=el.dataset.uid===S.user.id;
+    confirmBox(self?"Leave this list?":"Remove "+(el.dataset.email||"this person")+"?",self?"You won’t see this list anymore unless someone invites you again.":"They won’t be able to see or edit this list anymore.",self?"Leave":"Remove",async()=>{
+      const {error}=await sb.from("household_members").delete().eq("household_id",S.household.id).eq("user_id",el.dataset.uid);
+      if(error){toast("Couldn’t do that. Try again.");return}
+      if(self){try{localStorage.removeItem("clhq-household")}catch(x){}location.hash="";location.reload()}else loadPeople();
+    });return;
+  }
+  if(g==="rmrecip"){
+    const r=S.recipients[el.dataset.id];if(!r)return;const n=giftsFor(r.id).length;
+    confirmBox(`Remove ${r.name}?`,`${esc(r.name)}${n?` and their ${n} gift${n===1?"":"s"}`:""} will be removed for everyone on this list. This can’t be undone.`,"Remove",async()=>{
+      for(const x of giftsFor(r.id)){const ok=await write(()=>giftRef(x.id).delete());if(!ok)return}
+      if(r.type==="parent"){const other=parents().find(x=>x.id!==r.id);if(other)await gateDo(()=>S.db.collection("recipients").doc(other.id).update({spouseName:""}))}
+      await write(()=>S.db.collection("recipients").doc(r.id).delete(),r.name+" removed");
+    });return;
+  }
+});
+
+/* ---------- routing / render ---------- */
+let raf=0;
+function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;render()})}
+function appBusy(){
+  const a=document.activeElement;
+  return a&&$("#app").contains(a)&&a.matches('input:not([type=checkbox]):not([type=radio]),textarea');
+}
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1)||"home");
+  if(h.startsWith("kid-"))return {name:"kid",id:h.slice(4)};
+  if(["home","family","shopping","budget","kids","parents","settings"].includes(h))return {name:h};
+  return {name:"home"};
+}
+function render(){
+  if(appBusy()){S.pending=true;return}
+  S.pending=false;
+  const gated=!S.demo&&S.view!=="app";
+  const needSetup=!S.demo&&S.view==="app"&&S.loaded.s&&S.dbState==="ok"&&!S.slow&&!S.settings.setupDone;
+  document.body.classList.toggle("gate-on",gated||needSetup);
+  if(gated){$("#app").innerHTML=viewGate();return}
+  if(needSetup){$("#app").innerHTML=viewSetup();return}
+  const r=route();
+  if(r.name==="kids"){const k=S.recipients[S.lastKid]?.type==="kid"?S.lastKid:kids()[0]?.id;if(k){location.replace("#kid-"+k);return}}
+  if(r.name==="parents"){const k=S.recipients[S.lastParent]?.type==="parent"?S.lastParent:parents()[0]?.id;if(k){location.replace("#kid-"+k);return}}
+  if(r.name==="kid"){if(S.recipients[r.id]?.type==="parent")S.lastParent=r.id;else S.lastKid=r.id}
+  renderNav(r);
+  const app=$("#app");
+  const loaded=S.demo||(S.loaded.r&&S.loaded.g&&S.loaded.s);
+  if(!loaded){app.innerHTML='<div class="loading">Opening your list…</div>';return}
+  let html="";
+  if(S.search.trim())html=viewSearch();
+  else if(r.name==="kid")html=viewKid(r.id);
+  else if(r.name==="family")html=viewFamily();
+  else if(r.name==="shopping")html=viewShopping();
+  else if(r.name==="budget")html=viewBudget();
+  else if(r.name==="settings")html=viewSettings();
+  else html=viewHome();
+  app.innerHTML=html;
+  $("#fab").style.display=r.name==="settings"&&!S.search?"none":"";
+  document.querySelector(".gear").classList.toggle("on",r.name==="settings");
+}
+function renderNav(r){
+  const ks=kids();
+  const on=n=>r.name===n&&!S.search?' class="on"':"";
+  const kidOn=id=>r.name==="kid"&&r.id===id&&!S.search?' class="on"':"";
+  $("#topnav").innerHTML=
+    `<a href="#home"${on("home")}>Home</a>`+
+    ks.map(k=>`<a href="#kid-${esc(k.id)}"${kidOn(k.id)}>${esc(k.name)}</a>`).join("")+
+    (parents().length?`<span class="sep"></span>`+parents().map(k=>`<a href="#kid-${esc(k.id)}"${kidOn(k.id)}>${esc(k.name)}</a>`).join(""):"")+
+    `<span class="sep"></span><a href="#family"${on("family")}>Family</a><a href="#shopping"${on("shopping")}>Shopping list</a><a href="#budget"${on("budget")}>Budget</a>`;
+  const rt=r.name==="kid"&&!S.search?S.recipients[r.id]?.type:null;
+  const kidActive=rt==="kid",parActive=rt==="parent";
+  $("#bottomnav").innerHTML=
+    `<a href="#home"${on("home")}>${I.home}Home</a>`+
+    `<a href="#kids"${kidActive?' class="on"':""}>${I.kids}Kids</a>`+
+    (parents().length?`<a href="#parents"${parActive?' class="on"':""}>${I.us}Mom/Dad</a>`:"")+
+    `<a href="#family"${on("family")}>${I.family}Family</a>`+
+    `<a href="#shopping"${on("shopping")}>${I.cart}Shop</a>`+
+    `<a href="#budget"${on("budget")}>${I.wallet}Budget</a>`;
+}
+
+/* ---------- shared bits ---------- */
+const reimbOn=()=>S.demo||!!S.settings.reimbOn;
+const reimbNote=()=>{const l=(S.settings.reimbLabel||"").trim();return S.demo?"Covered by the homeschool scholarship":l?"Covered by "+l:"You’ll be paid back for this"};
+const reimbChip=g=>reimbOn()&&g.reimbursable?`<span class="reimb" title="${esc(reimbNote())}">🎓 Reimbursable</span>`:"";
+function statusSelect(g){
+  return `<select class="status st-${esc(g.status)}" data-action="status" data-id="${esc(g.id)}" aria-label="Purchase status">`+
+    STATUSES.map(([v,l])=>`<option value="${v}"${g.status===v?" selected":""}>${l}</option>`).join("")+`</select>`;
+}
+function priceHtml(g){
+  if(isBought(g)){
+    if(num(g.actual)!=null)return `<span class="price">${money(g.actual)} paid</span>`;
+    return `<span class="price est">${num(g.est)!=null?"~"+money(g.est):"No price"}</span><button class="warn" data-action="bought" data-id="${esc(g.id)}">Add price paid</button>`;
+  }
+  return num(g.est)!=null?`<span class="price est">~${money(g.est)} est.</span>`:"";
+}
+function linkHtml(g){
+  const u=safeUrl(g.link);const st=storeOf(g);
+  if(u)return `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(st||"Link")} ${I.ext}</a>`;
+  return st?`<span>${esc(st)}</span>`:"";
+}
+function thumb(g){
+  const img=safeImg(g.image);
+  return img?`<img class="thumb" src="${img}" alt="">`:`<div class="thumb ph">${isBought(g)?I.check.replace('width="11" height="11"','width="20" height="20"'):I.gift}</div>`;
+}
+function giftCard(g,opts={}){
+  const bought=isBought(g);
+  const forWho=opts.showFor?`<span><span class="dot c-${kidColor(S.recipients[g.recipientId])}" style="${isKidGift(g)?"":"--kc:var(--faint)"}"></span>${esc(rname(g.recipientId))}</span>`:"";
+  const src=opts.showSource&&hasGivers(S.recipients[g.recipientId])?giverChip(g,true):"";
+  const prio=g.priority?`<span class="prio prio-${esc(g.priority)}">${PRIO_LABEL[g.priority]}</span>`:"";
+  return `<div class="gift ${bought?"bought":"todo"} st-${esc(g.status)}">
+    ${thumb(g)}
+    <div class="gbody">
+      <button class="gname" data-action="edit" data-id="${esc(g.id)}">${esc(g.name||"Untitled gift")}</button>
+      <div class="gmeta">${forWho}${src}${priceHtml(g)}${linkHtml(g)}${opts.prio!==false?prio:""}${reimbChip(g)}${g.tracking?`<span>📦 ${esc(g.tracking)}</span>`:""}</div>
+      ${g.notes?`<div class="gnotes">${esc(g.notes)}</div>`:""}
+    </div>
+    <div class="gside">
+      ${bought?`<span class="check" title="Purchased">${I.check}</span>`:""}
+      ${statusSelect(g)}
+      <button class="icon-btn" data-action="menu" data-id="${esc(g.id)}" aria-label="More actions">${I.dots}</button>
+    </div>
+  </div>`;
+}
+function wishCard(g){
+  const isKid=hasGivers(S.recipients[g.recipientId]);
+  return `<div class="gift todo">
+    ${thumb(g)}
+    <div class="gbody">
+      <button class="gname" data-action="edit" data-id="${esc(g.id)}">${esc(g.name||"Untitled")}</button>
+      <div class="gmeta">${g.priority?`<span class="prio prio-${esc(g.priority)}">${PRIO_LABEL[g.priority]}</span>`:""}${num(g.est)!=null?`<span class="price est">~${money(g.est)}</span>`:""}${linkHtml(g)}${reimbChip(g)}</div>
+      ${g.description?`<div class="gnotes">${esc(g.description)}</div>`:""}
+      ${g.notes?`<div class="gnotes">${esc(g.notes)}</div>`:""}
+    </div>
+    <div class="gside">
+      <button class="btn sm primary" data-action="${isKid?"planpick":"toplan"}" data-id="${esc(g.id)}" data-src="none">${I.plus} Add to plan</button>
+      <button class="icon-btn" data-action="menu" data-id="${esc(g.id)}" aria-label="More actions">${I.dots}</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- HOME ---------- */
+function viewHome(){
+  const t=tally(S.gifts);const ks=kids();const days=daysToXmas();
+  const budget=num(S.settings.totalBudget);
+  const pct=t.total?Math.round(t.bought/t.total*100):0;
+  const head=days===0?`<h1><b>Merry Christmas!</b></h1>`:`<h1><b>${days}</b> ${days===1?"day":"days"} until Christmas</h1>`;
+  const sub=t.total?`${t.bought} of ${t.total} planned gifts bought · ${t.todo} still to go`:"Start by adding wish lists for the kids, then pick what you’ll actually give.";
+  let left;
+  if(budget!=null){
+    const rem=budget-t.projected;
+    left=`<div class="lbl">Budget left</div><div class="val${rem<0?" neg":""}">${rem<0?"Over "+money(-rem):money(rem)}</div><div class="sub">of ${money(budget)}, after planned gifts</div>`;
+  }else left=`<div class="lbl">Budget left</div><div class="val" style="font-size:20px;padding-top:6px"><a href="#budget">Set a budget</a></div><div class="sub">Optional</div>`;
+  const need=S.gifts.filter(g=>isPlan(g)&&!isBought(g)&&!isParentGift(g)).sort((a,b)=>(a.status==="planning"?0:1)-(b.status==="planning"?0:1)||PRIO_RANK[a.priority||""]-PRIO_RANK[b.priority||""]||byName(a,b));
+  const famGifts=S.gifts.filter(isFamGift);
+  const ft=tally(famGifts);const fam=family();
+  const noGift=fam.filter(p=>!giftsFor(p.id).some(isPlan));
+  const fb=num(S.settings.familyBudget);
+  return `
+  <section class="hero">
+    <div><div class="eyebrow">${esc(S.demo?"The Hartleys":(S.household?.name||"Christmas List HQ"))}</div>${head}<p>${esc(sub)}</p></div>
+    <svg class="tree" width="96" height="110" viewBox="0 0 96 110" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M48 14l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="currentColor" stroke="none"/><path d="M48 34L30 58h10L24 78h12L18 98h60L60 78h12L56 58h10z" opacity=".55"/><path d="M42 98v8h12v-8" opacity=".55"/></svg>
+  </section>
+  <div class="stats">
+    <div class="card stat"><div class="lbl">Spent so far</div><div class="val">${money(t.spent)}</div><div class="sub">${t.bought} gift${t.bought===1?"":"s"} bought</div></div>
+    <div class="card stat"><div class="lbl">Projected total</div><div class="val">${money(t.projected)}</div><div class="sub">incl. ~${money(t.future)} still to buy</div></div>
+    <div class="card stat">${left}</div>
+    <div class="card stat"><div class="lbl">Gifts bought</div><div class="val">${t.bought}<span style="font-size:18px;color:var(--muted)"> / ${t.total}</span></div><div class="bar"><span style="width:${pct}%"></span></div></div>
+  </div>
+  ${reimbCard(t,budget)}
+
+  <div class="section-title"><h2>The kids</h2><span class="aside">${ks.length?"Tap a card to open their list":""}</span></div>
+  ${ks.length?`<div class="kids">${ks.map(kidCard).join("")}</div>`:`<div class="card empty"><h3>No kids set up yet</h3>Their pages will appear here.</div>`}
+  ${ks.length?`<div class="section-title"><h2>Every gift, side by side</h2><span class="aside">Tap a gift to edit it</span></div>${viewBoard(ks)}`:""}
+
+  <div class="two" style="margin-top:28px">
+    <div>
+      <div class="section-title" style="margin-top:0"><h2>Still need to buy</h2><a class="aside" href="#shopping">Full shopping list →</a></div>
+      <div class="card">${need.length?`<ul class="need">${need.slice(0,6).map(needRow).join("")}</ul>${need.length>6?`<div style="padding:10px 18px 14px;border-top:1px solid var(--line-2)"><a href="#shopping">+ ${need.length-6} more on the shopping list</a></div>`:""}`
+        :`<div class="empty"><h3>${t.total?"Everything’s bought 🎉":"Nothing to buy yet"}</h3>${t.total?"Nice work. Time to wrap.":"Gifts you add to a plan show up here until they’re bought."}</div>`}</div>
+    </div>
+    <div>
+      <div class="section-title" style="margin-top:0"><h2>Extended family</h2><a class="aside" href="#family">Open →</a></div>
+      <div class="card card-pad">
+        ${fam.length?`
+        <div class="minis" style="margin-top:0;grid-template-columns:1fr 1fr">
+          <div class="mini"><div class="lbl">People</div><div class="val">${fam.length}</div></div>
+          <div class="mini"><div class="lbl">Gifts bought</div><div class="val">${ft.bought}<span class="muted" style="font-size:15px"> / ${ft.total}</span></div></div>
+          <div class="mini"><div class="lbl">Spent</div><div class="val">${money(ft.spent)}</div></div>
+          <div class="mini"><div class="lbl">Projected</div><div class="val">${money(ft.projected)}</div></div>
+        </div>
+        ${fb!=null?`<div class="bar gold${ft.projected>fb?" over":""}"><span style="width:${Math.min(100,fb?ft.projected/fb*100:0)}%"></span></div><div class="hint">${money(ft.projected)} of ${money(fb)} family budget</div>`:""}
+        ${noGift.length?`<p class="hint"><b style="color:var(--ink)">No gift picked yet:</b> ${noGift.slice(0,6).map(p=>esc(p.name)).join(", ")}${noGift.length>6?` +${noGift.length-6} more`:""}</p>`:`<p class="hint">Everyone has at least one gift planned.</p>`}
+        `:`<div class="empty" style="padding:10px 0"><h3>No one added yet</h3>Grandparents, cousins, teachers… add them as you go.<div style="margin-top:12px"><button class="btn sm" data-action="addperson">${I.plus} Add a person</button></div></div>`}
+      </div>
+    </div>
+  </div>`;
+}
+function reimbCard(t,budget){
+  if(!t.reimb)return "";
+  return `<div class="card reimb-card">
+    <div style="flex:1;min-width:200px"><div class="lbl">🎓 After reimbursements</div><div class="big">${money(t.net)}</div><div class="sub">what you’ll actually spend, out of ${money(t.projected)} projected${budget!=null?` · ${budget-t.net<0?"over budget by "+money(t.net-budget):money(budget-t.net)+" of budget left"}`:""}</div></div>
+    <div style="min-width:180px"><div class="lbl">Expected back</div><div class="big">${money(t.reimb)}</div><div class="sub">${money(t.reimbSpent)} on gifts already bought · ${t.reimbCount} item${t.reimbCount===1?"":"s"}</div></div>
+  </div>`;
+}
+function viewBoard(ks){
+  return `<div class="board">${ks.map(k=>{
+    const plan=giftsFor(k.id).filter(isPlan);const t=tally(plan);
+    const wishN=giftsFor(k.id).filter(g=>!isPlan(g)).length;
+    const base=BASE_GIVERS.kid;
+    const groups=srcList(k).filter(([s])=>base.includes(s)||plan.some(g=>(g.source||"none")===s));
+    return `<div class="card bcol c-${kidColor(k)}">
+      <a class="bcol-h" href="#kid-${esc(k.id)}"><span class="avatar">${esc((k.name||"?")[0])}</span><span><span class="nm">${esc(k.name)}</span><br><span class="sm">${t.bought} of ${t.total} bought · ${money(t.projected)}</span></span></a>
+      ${groups.map(([s,label])=>{
+        const items=plan.filter(g=>(g.source||"none")===s).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+        return `<div class="bgrp"><div class="bgrp-h"><span class="chip src-${s}">${esc(srcShort(s,k))}</span><small>${items.length?items.length+" · "+money(tally(items).projected):""}</small></div>
+          ${items.length?items.map(g=>{const got=isBought(g);const price=got&&num(g.actual)!=null?money(g.actual):num(g.est)!=null?"~"+money(g.est):"";
+            return `<button class="brow2${got?" got":""} st-${esc(g.status)}" data-action="edit" data-id="${esc(g.id)}" title="${esc(STATUS_LABEL[g.status]||"")}"><span class="bdot">${got?I.check:""}</span><span class="bn">${esc(g.name||"Untitled")}</span><span class="bp">${price}</span></button>`}).join(""):`<div class="bnone">None yet</div>`}
+        </div>`}).join("")}
+      <div class="bfoot"><span>${wishN} on wish list</span><a href="#kid-${esc(k.id)}">Open ${esc(k.name)} →</a></div>
+    </div>`}).join("")}</div>`;
+}
+function kidCard(k){
+  const gs=giftsFor(k.id);const t=tally(gs);
+  const santa=gs.filter(g=>isPlan(g)&&g.source==="santa").length;
+  const pct=t.total?Math.round(t.bought/t.total*100):0;
+  return `<a class="card kidcard c-${kidColor(k)}" href="#kid-${esc(k.id)}">
+    <div class="kc-top"><div class="avatar">${esc((k.name||"?")[0])}</div><div><div class="kc-name">${esc(k.name)}</div><div class="kc-age">${k.age!=null?"Age "+esc(k.age):""}</div></div>
+      <div class="kc-spent">${money(t.spent)}<span>spent</span></div></div>
+    <div class="bar"><span style="width:${pct}%;background:var(--kc)"></span></div>
+    <div class="kc-stats"><div><b>${t.bought}</b>bought</div><div><b>${t.todo}</b>still planned</div><div><b>${santa}</b>from Santa</div></div>
+    <div class="kc-foot">${t.wish} on wish list · ${money(t.projected)} projected</div>
+  </a>`;
+}
+function needRow(g){
+  const r=S.recipients[g.recipientId];const isK=r?.type==="kid";
+  const u=safeUrl(g.link);
+  return `<li><div class="n-main"><div class="n-name"><button class="gname" style="display:inline" data-action="edit" data-id="${esc(g.id)}">${esc(g.name)}</button></div>
+    <div class="n-meta"><span class="dot c-${kidColor(r)}" style="${isK?"":"--kc:var(--faint)"}"></span>${esc(rname(g.recipientId))}${isK&&g.source&&g.source!=="none"?" · "+esc(srcShort(g.source,r)):""}${num(g.est)!=null?" · ~"+money(g.est):""}</div></div>
+    ${u?`<a class="icon-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="Open shopping link">${I.ext}</a>`:""}
+    <button class="btn sm" data-action="bought" data-id="${esc(g.id)}">Bought it</button></li>`;
+}
+
+/* ---------- KID PAGE ---------- */
+function viewKid(id){
+  const k=S.recipients[id];
+  if(!k||!hasGivers(k))return `<div class="card empty"><h3>Can’t find that page</h3><a href="#home">Back to home</a></div>`;
+  const isPar=k.type==="parent";
+  const ks=isPar?parents():kids();const SL=srcList(k);const base=BASE_GIVERS[k.type];const gs=giftsFor(id);const t=tally(gs);
+  const plan=gs.filter(isPlan);const wish=gs.filter(g=>!isPlan(g)).sort((a,b)=>PRIO_RANK[a.priority||""]-PRIO_RANK[b.priority||""]||byName(a,b));
+  const tab=S.kidTab[id]||"plan";
+  const budget=num(k.budget);
+  const counts=SL.map(([s])=>{const l=plan.filter(g=>(g.source||"none")===s);return {s,n:l.length,amt:tally(l).projected}});
+  const santaLine=ks.map(x=>`${esc(x.name)} <b>${S.gifts.filter(g=>g.recipientId===x.id&&isPlan(g)&&g.source==="santa").length}</b>`).join(" · ");
+  const groups=SL.filter(([s])=>base.includes(s)||plan.some(g=>(g.source||"none")===s));
+  const hidden=isPar&&!S.peek[id]&&gs.length>0;
+  return `
+  <div class="pills">${ks.map(x=>`<a href="#kid-${esc(x.id)}" class="${x.id===id?"on":""}"><span class="dot c-${kidColor(x)}" style="${x.id===id?"background:var(--cream)":""}"></span>${esc(x.name)}</a>`).join("")}</div>
+  <section class="card kidhead c-${kidColor(k)}">
+    <div class="kh-top"><div class="avatar">${esc((k.name||"?")[0])}</div><div><h1>${esc(k.name)}</h1><div class="age">${k.age!=null?"Age "+esc(k.age):isPar?"Gifts for "+esc(k.name):""}</div></div>
+      <div style="margin-left:auto">${budget!=null?`<div class="muted" style="font-size:13px;text-align:right">Budget ${money(budget)}</div>`:`<a href="#budget" style="font-size:13px">Set a budget</a>`}</div></div>
+    ${budget!=null?`<div class="bar${t.projected>budget?" over":""}"><span style="width:${Math.min(100,budget?t.projected/budget*100:0)}%;${t.projected>budget?"":"background:var(--kc)"}"></span></div>`:""}
+    <div class="minis">
+      <div class="mini"><div class="lbl">Gifts planned</div><div class="val">${t.total}</div></div>
+      <div class="mini"><div class="lbl">Purchased</div><div class="val">${t.bought}</div></div>
+      <div class="mini"><div class="lbl">Spent</div><div class="val">${money(t.spent)}</div></div>
+      <div class="mini"><div class="lbl">Planned spending</div><div class="val">${money(t.projected)}</div></div>
+    </div>
+    ${t.reimb?`<div class="santa-note">🎓 <b>${money(t.reimb)}</b> reimbursable · about <b>${money(t.net)}</b> after reimbursements</div>`:""}
+    <div class="chips">${counts.filter(c=>c.n||base.includes(c.s)).map(c=>`<span class="chip src-${c.s}">${I[c.s]||""} ${esc(srcShort(c.s,k))} ${c.n} <small>${c.n?money(c.amt):""}</small></span>`).join("")}</div>
+    ${ks.length>1&&!isPar?`<div class="santa-note">Santa gifts across the kids: ${santaLine}</div>`:""}
+  </section>
+
+  ${hidden?`<div class="card peek" style="margin-top:22px"><h3>Gift names are hidden</h3><p>So a quick look doesn’t spoil a surprise. Totals above are always visible.</p><button class="btn primary" data-action="peek" data-id="${esc(id)}">Show gifts</button></div>`:`
+  ${isPar&&S.peek[id]?`<p class="hint" style="margin-top:16px"><button class="link-btn" data-action="unpeek" data-id="${esc(id)}">Hide gift names again</button></p>`:""}
+  <div class="seg" role="tablist">
+    <button class="${tab==="plan"?"on":""}" data-action="kidtab" data-id="${esc(id)}" data-tab="plan">Christmas Gift Plan<span>${plan.length}</span></button>
+    <button class="${tab==="wish"?"on":""}" data-action="kidtab" data-id="${esc(id)}" data-tab="wish">Wish List<span>${wish.length}</span></button>
+  </div>
+
+  ${tab==="plan"?
+    groups.map(([s,label])=>{
+      const items=plan.filter(g=>(g.source||"none")===s).sort((a,b)=>(isBought(a)?1:0)-(isBought(b)?1:0)||(a.createdAt||0)-(b.createdAt||0));
+      return `<div class="group"><div class="group-h"><span class="gicon chip src-${s}" style="padding:0">${I[s]||""}</span><h3>${label}</h3><span class="count">${items.length?items.length+" · "+money(tally(items).projected):""}</span>
+        <button class="btn sm ghost" data-action="add" data-rid="${esc(id)}" data-stage="plan" data-src="${s}">${I.plus} Add</button></div>
+        ${items.length?`<div class="list">${items.map(g=>giftCard(g,{prio:true})).join("")}</div>`:`<button class="addrow" data-action="add" data-rid="${esc(id)}" data-stage="plan" data-src="${s}">${s==="santa"?"Nothing from Santa yet":s==="stocking"?"No stocking stuffers yet":"Nothing here yet"} · tap to add</button>`}
+      </div>`}).join("")+
+      `<p class="hint" style="margin-top:20px">Gifts in the plan count toward spending. To move a gift to a different giver, use its ⋯ menu.</p>`
+  :
+    `<div class="group"><div class="group-h"><h3>What ${esc(k.name)} asked for</h3><button class="btn sm ghost" data-action="add" data-rid="${esc(id)}" data-stage="wish">${I.plus} Add to wish list</button></div>
+      ${wish.length?`<div class="list">${wish.map(wishCard).join("")}</div>`:`<button class="addrow" data-action="add" data-rid="${esc(id)}" data-stage="wish">No wish list yet · tap to add the first item or idea</button>`}
+      <p class="hint">Wish list items don’t count toward spending. When you decide to give one, tap <b>Add to plan</b> and pick who it’s from.</p>
+    </div>`}`}
+  `;
+}
+
+/* ---------- FAMILY ---------- */
+function viewFamily(){
+  const fam=family();
+  const all=S.gifts.filter(isFamGift);
+  const t=tally(all);const fb=num(S.settings.familyBudget);
+  const groups={};fam.forEach(p=>{const h=(p.household||"").trim()||"Not grouped";(groups[h]=groups[h]||[]).push(p)});
+  const names=Object.keys(groups).sort((a,b)=>a==="Not grouped"?1:b==="Not grouped"?-1:a.localeCompare(b));
+  return `
+  <div class="page-head"><div><div class="eyebrow">Beyond our house</div><h1>Extended family & friends</h1><p>Grandparents, cousins, teachers, anyone else on the list.</p></div>
+    <button class="btn primary" data-action="addperson">${I.plus} Add a person</button></div>
+  ${fam.length?`<div class="stats" style="margin-top:0">
+    <div class="card stat"><div class="lbl">People</div><div class="val">${fam.length}</div><div class="sub">${names.length} group${names.length===1?"":"s"}</div></div>
+    <div class="card stat"><div class="lbl">Gifts bought</div><div class="val">${t.bought}<span style="font-size:18px;color:var(--muted)"> / ${t.total}</span></div><div class="bar gold"><span style="width:${t.total?t.bought/t.total*100:0}%"></span></div></div>
+    <div class="card stat"><div class="lbl">Spent</div><div class="val">${money(t.spent)}</div><div class="sub">~${money(t.future)} still to buy</div></div>
+    <div class="card stat"><div class="lbl">${fb!=null?"Budget left":"Projected"}</div><div class="val${fb!=null&&fb-t.projected<0?" neg":""}">${fb!=null?(fb-t.projected<0?"Over "+money(t.projected-fb):money(fb-t.projected)):money(t.projected)}</div><div class="sub">${fb!=null?`of ${money(fb)}, after planned gifts`:`<a href="#budget">Set a family budget</a>`}</div></div>
+  </div>
+  ${names.map(h=>`<section class="household"><h2>${esc(h)}</h2><div class="people">${groups[h].map(personCard).join("")}</div></section>`).join("")}`
+  :`<div class="card empty" style="padding:44px 20px"><h3>Who else are you shopping for?</h3><p>Add people one at a time and group them by household, like “Nilsen side” or “Teachers”.</p><button class="btn primary" data-action="addperson">${I.plus} Add the first person</button></div>`}`;
+}
+function personCard(p){
+  const gs=giftsFor(p.id);const plan=gs.filter(isPlan).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));const ideas=gs.filter(g=>!isPlan(g));
+  const t=tally(gs);const b=num(p.budget);
+  return `<div class="card person">
+    <div class="p-top"><div><h3>${esc(p.name)}</h3><div class="p-rel">${esc(p.relationship||"")}</div></div>
+      <div class="p-money"><b>${money(t.projected)}</b>${t.bought?money(t.spent)+" spent":"planned"}${b!=null?" · budget "+money(b):""}</div>
+      <button class="icon-btn" data-action="personmenu" data-id="${esc(p.id)}" aria-label="Person options">${I.dots}</button></div>
+    ${p.notes?`<div class="gnotes">${esc(p.notes)}</div>`:""}
+    ${plan.length?`<ul class="frows">${plan.map(g=>{const bt=isBought(g);return `<li class="frow ${bt?"":"todo"}">
+      <div class="f-main"><button class="f-name" data-action="edit" data-id="${esc(g.id)}">${esc(g.name)}</button><div class="f-meta">${g.reimbursable?"🎓 ":""}${bt&&num(g.actual)!=null?money(g.actual)+" paid":num(g.est)!=null?"~"+money(g.est):""}${(()=>{const u=safeUrl(g.link);return u?` · <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(storeOf(g)||"link")}</a>`:""})()}</div></div>
+      ${statusSelect(g)}
+      <label class="ready"><input type="checkbox" data-action="ready" data-id="${esc(g.id)}"${g.status==="wrapped"?" checked":""}>Ready</label>
+    </li>`}).join("")}</ul>`:`<p class="hint">No gift picked yet.</p>`}
+    ${ideas.length?`<div class="ideas-lbl">Ideas</div>${ideas.map(g=>`<div class="idea"><span class="muted">💡</span><button class="f-name link-btn" style="text-decoration:none;color:var(--ink);text-align:left" data-action="edit" data-id="${esc(g.id)}">${esc(g.name)}${num(g.est)!=null?` <span class="muted">~${money(g.est)}</span>`:""}</button><button class="btn sm" data-action="toplan" data-id="${esc(g.id)}">Plan it</button></div>`).join("")}`:""}
+    <div class="p-actions"><button class="btn sm" data-action="add" data-rid="${esc(p.id)}" data-stage="plan">${I.plus} Gift</button><button class="btn sm ghost" data-action="add" data-rid="${esc(p.id)}" data-stage="wish">${I.plus} Idea</button></div>
+  </div>`;
+}
+
+/* ---------- SHOPPING ---------- */
+function viewShopping(){
+  const f=S.shop;
+  const fp=S.recipients[f.person];
+  const showPar=f.person==="__parents"||fp?.type==="parent";
+  let items=S.gifts.filter(g=>isPlan(g)&&!isBought(g)&&S.recipients[g.recipientId]&&(showPar||!isParentGift(g)));
+  const stores=[...new Set(items.map(storeOf).filter(Boolean))].sort();
+  if(f.person==="__kids")items=items.filter(isKidGift);
+  else if(f.person==="__family")items=items.filter(isFamGift);
+  else if(f.person==="__parents")items=items.filter(isParentGift);
+  else if(f.person)items=items.filter(g=>g.recipientId===f.person);
+  if(f.source)items=items.filter(g=>hasGivers(S.recipients[g.recipientId])&&(g.source||"none")===f.source);
+  if(f.status)items=items.filter(g=>g.status===f.status);
+  if(f.priority)items=items.filter(g=>(g.priority||"")===(f.priority==="__none"?"":f.priority));
+  if(f.store)items=items.filter(g=>storeOf(g)===f.store);
+  if(f.reimb)items=items.filter(g=>!!g.reimbursable===(f.reimb==="yes"));
+  const sum=items.reduce((a,g)=>a+(num(g.est)||0),0);
+  const rsum=items.reduce((a,g)=>a+(g.reimbursable?(num(g.est)||0):0),0);
+  const noPrice=items.filter(g=>num(g.est)==null).length;
+  const order=r=>r?.type==="kid"?(r.order??0):r?.type==="parent"?50+(r.order??0):100;
+  const byR={};items.forEach(g=>{(byR[g.recipientId]=byR[g.recipientId]||[]).push(g)});
+  const rids=Object.keys(byR).sort((a,b)=>order(S.recipients[a])-order(S.recipients[b])||rname(a).localeCompare(rname(b)));
+  const sel=(key,label,opts)=>`<select data-filter="${key}" class="${f[key]?"set":""}" aria-label="${label}"><option value="">${label}</option>${opts}</select>`;
+  const ks=kids(),fam=family();
+  const filtersOn=Object.values(f).some(Boolean);
+  return `
+  <div class="page-head"><div><div class="eyebrow">Your go-to screen</div><h1>Shopping list</h1><p>Every planned gift that isn’t bought yet.</p></div></div>
+  <div class="filters">
+    ${sel("person","Everyone",`<option value="__kids"${f.person==="__kids"?" selected":""}>All kids</option><option value="__family"${f.person==="__family"?" selected":""}>All extended family</option>`+(parents().length?`<option value="__parents"${f.person==="__parents"?" selected":""}>Mom & Dad</option>`+parents().map(k=>`<option value="${esc(k.id)}"${f.person===k.id?" selected":""}>${esc(k.name)}</option>`).join(""):"")+ks.map(k=>`<option value="${esc(k.id)}"${f.person===k.id?" selected":""}>${esc(k.name)}</option>`).join("")+(fam.length?`<optgroup label="Family & friends">${fam.map(p=>`<option value="${esc(p.id)}"${f.person===p.id?" selected":""}>${esc(p.name)}</option>`).join("")}</optgroup>`:""))}
+    ${sel("source","Any giver",[...SOURCES,...(showPar?PSOURCES.filter(([v])=>v==="spouse"||v==="fromkids"):[])].map(([v])=>`<option value="${v}"${f.source===v?" selected":""}>${SOURCE_SHORT[v]}</option>`).join(""))}
+    ${sel("status","Any status",`<option value="planning"${f.status==="planning"?" selected":""}>Planning to Buy</option><option value="idea"${f.status==="idea"?" selected":""}>Idea</option>`)}
+    ${sel("priority","Any priority",PRIORITIES.map(([v,l])=>`<option value="${v}"${f.priority===v?" selected":""}>${l}</option>`).join("")+`<option value="__none"${f.priority==="__none"?" selected":""}>No priority</option>`)}
+    ${sel("store","Any store",stores.map(s=>`<option value="${esc(s)}"${f.store===s?" selected":""}>${esc(s)}</option>`).join(""))}
+    ${reimbOn()?sel("reimb","Reimbursable?",`<option value="yes"${f.reimb==="yes"?" selected":""}>Reimbursable only</option><option value="no"${f.reimb==="no"?" selected":""}>Not reimbursable</option>`):""}
+    ${filtersOn?`<button class="btn sm ghost" data-action="clearfilters">Clear</button>`:""}
+  </div>
+  <div class="shop-sum"><b>${items.length} to buy</b>${!showPar&&parents().length?`<span class="muted" style="font-size:13px">Mom & Dad gifts are hidden here. Pick them in the first filter.</span>`:""}<span class="muted">about ${money(sum)}${rsum?` · ${money(rsum)} reimbursable`:""}${noPrice?` · ${noPrice} without a price`:""}</span></div>
+  ${items.length?rids.map(rid=>{const r=S.recipients[rid];const isK=r?.type==="kid";
+    return `<div class="shop-group"><h3><span class="dot c-${kidColor(r)}" style="${isK?"":"--kc:var(--faint)"}"></span>${esc(rname(rid))}</h3><div class="list">${byR[rid].sort((a,b)=>PRIO_RANK[a.priority||""]-PRIO_RANK[b.priority||""]||byName(a,b)).map(shopRow).join("")}</div></div>`}).join("")
+  :`<div class="card empty" style="padding:40px 20px"><h3>${filtersOn?"Nothing matches those filters":"Nothing left to buy"}</h3>${filtersOn?`<button class="btn sm" data-action="clearfilters">Clear filters</button>`:"Planned gifts show up here until you mark them bought."}</div>`}`;
+}
+function shopRow(g){
+  const u=safeUrl(g.link);const st=storeOf(g);const isK=hasGivers(S.recipients[g.recipientId]);
+  return `<div class="card shop">
+    ${thumb(g)}
+    <div class="s-main"><button class="s-name" data-action="edit" data-id="${esc(g.id)}">${esc(g.name)}</button>
+      <div class="s-meta">${isK?giverChip(g,true):""}${g.priority?`<span class="prio prio-${esc(g.priority)}">${PRIO_LABEL[g.priority]}</span>`:""}${reimbChip(g)}${st&&!u?`<span>${esc(st)}</span>`:""}<span>${STATUS_LABEL[g.status]||""}</span></div>
+      ${g.notes?`<div class="gnotes">${esc(g.notes)}</div>`:""}</div>
+    <div class="s-price">${num(g.est)!=null?money(g.est):`<span class="muted" style="font-size:13px;font-family:var(--sans);font-weight:500">no price</span>`}</div>
+    <div class="s-act">${u?`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(st||"Shop")} ${I.ext}</a>`:""}<button class="btn sm primary" data-action="bought" data-id="${esc(g.id)}">Mark bought</button></div>
+  </div>`;
+}
+
+/* ---------- BUDGET ---------- */
+function moneyInput(key,val,label){
+  return `<label class="money-in"><span>$</span><input inputmode="decimal" data-budget="${esc(key)}" value="${val!=null?esc(val):""}" placeholder="None" aria-label="${esc(label)}"></label>`;
+}
+function viewBudget(){
+  const t=tally(S.gifts.filter(g=>S.recipients[g.recipientId]));
+  const tb=num(S.settings.totalBudget),fb=num(S.settings.familyBudget);
+  const ks=kids();
+  const kt=ks.map(k=>({k,t:tally(giftsFor(k.id)),b:num(k.budget)}));
+  const max=Math.max(1,...kt.map(x=>Math.max(x.t.projected,x.b||0)));
+  const ft=tally(S.gifts.filter(isFamGift));
+  const pt=parents().map(k=>({k,t:tally(giftsFor(k.id)),b:num(k.budget)}));
+  const rem=tb!=null?tb-t.projected:null;
+  return `
+  <div class="page-head"><div><div class="eyebrow">Money</div><h1>Budget & spending</h1><p>All budgets are optional. This is here to inform, not to enforce.</p></div></div>
+  <div class="two">
+    <div class="card card-pad">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px"><h2 style="font-size:20px;flex:1">Whole Christmas</h2>${moneyInput("total",tb,"Total Christmas budget")}</div>
+      <div class="brow"><span>Spent so far</span><span class="v">${money(t.spent)}</span><span class="note">What you actually paid for ${t.bought} purchased gift${t.bought===1?"":"s"}${t.missing?` (${t.missing} using the estimate until you enter a price)`:""}.</span></div>
+      <div class="brow"><span>Still planned</span><span class="v">${money(t.future)}</span><span class="note">Estimated cost of ${t.todo} planned gift${t.todo===1?"":"s"} not bought yet. Wish lists are never counted.</span></div>
+      <div class="brow" style="font-size:17px"><span><b>Projected total</b></span><span class="v" style="font-family:var(--serif);font-size:22px">${money(t.projected)}</span></div>
+      ${reimbOn()?`<div class="brow"><span>🎓 Reimbursable</span><span class="v" style="color:var(--blue)">−${money(t.reimb)}</span><span class="note">${t.reimbCount?`${t.reimbCount} gift${t.reimbCount===1?"":"s"} marked reimbursable (${money(t.reimbSpent)} already bought, ~${money(t.reimbFuture)} still planned).`:"Mark gifts that will be paid back and they’ll be subtracted here."}</span></div>
+      <div class="brow" style="font-size:17px"><span><b>After reimbursements</b></span><span class="v" style="font-family:var(--serif);font-size:22px">${money(t.net)}</span><span class="note">What you’ll actually spend once you’re paid back.</span></div>`:""}
+      ${tb!=null&&t.reimb?`<div class="brow"><span>Remaining after reimbursements</span><span class="v" style="color:${tb-t.net<0?"var(--red)":"var(--green)"}">${tb-t.net<0?"Over by "+money(t.net-tb):money(tb-t.net)}</span></div>`:""}
+      ${tb!=null?`<div class="brow"><span>Remaining after planned gifts</span><span class="v" style="color:${rem<0?"var(--red)":"var(--green)"}">${rem<0?"Over by "+money(-rem):money(rem)}</span></div>
+      <div class="brow"><span>Remaining today</span><span class="v">${money(tb-t.spent)}</span><span class="note">Budget minus what’s actually been spent.</span></div>
+      <div class="bar${t.projected>tb?" over":""}"><span style="width:${Math.min(100,tb?t.projected/tb*100:0)}%"></span></div>`:`<p class="hint">Add a total budget above if you’d like to see what’s left.</p>`}
+    </div>
+    <div class="card card-pad">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px"><h2 style="font-size:20px;flex:1">Extended family</h2>${moneyInput("family",fb,"Extended family budget")}</div>
+      <div class="brow"><span>Spent</span><span class="v">${money(ft.spent)}</span></div>
+      <div class="brow"><span>Still planned</span><span class="v">${money(ft.future)}</span></div>
+      <div class="brow"><span><b>Projected</b></span><span class="v">${money(ft.projected)}</span></div>
+      ${fb!=null?`<div class="brow"><span>Remaining after planned</span><span class="v" style="color:${fb-ft.projected<0?"var(--red)":"var(--green)"}">${fb-ft.projected<0?"Over by "+money(ft.projected-fb):money(fb-ft.projected)}</span></div>`:""}
+    </div>
+  </div>
+
+  <div class="section-title"><h2>Kids, side by side</h2><span class="aside">Balance check, not a rule</span></div>
+  <div class="card card-pad">
+    ${ks.length?`<div class="bal">${kt.map(({k,t,b})=>`<div class="bal-row c-${kidColor(k)}">
+      <div class="bal-name"><span class="dot"></span>${esc(k.name)}</div>
+      <div><div class="bal-track"><div class="bal-plan" style="left:0;width:${t.projected/max*100}%"></div><div class="bal-spent" style="width:${t.spent/max*100}%"></div>${b!=null?`<div class="bal-mark" style="left:calc(${b/max*100}% - 1px)"></div>`:""}</div>
+      <div class="bal-nums"><b>${money(t.spent)}</b> spent · <b>${money(t.projected)}</b> projected · ${t.total} gift${t.total===1?"":"s"}${t.reimb?` · <b>${money(t.net)}</b> after reimbursements`:""}${b!=null?` · budget ${money(b)}`:""}</div></div>
+    </div>`).join("")}</div>
+    <div class="legend"><span><i style="background:var(--green-2)"></i>Spent</span><span><i style="background:repeating-linear-gradient(45deg,#9DB3A8 0 4px,#C9D6CF 4px 8px)"></i>Planned, not bought</span><span><i style="background:var(--ink);width:2px"></i>Budget (if set)</span></div>`:`<p class="muted">No kids set up yet.</p>`}
+  </div>
+
+  <div class="section-title"><h2>Per-kid budgets</h2><span class="aside">Optional</span></div>
+  <div class="card card-pad"><div class="kbud">${kt.map(({k,t,b})=>`<div class="kbud-row c-${kidColor(k)}"><span class="nm"><span class="dot"></span>${esc(k.name)}</span>
+    <span class="info">${b!=null?(b-t.projected<0?`<span style="color:var(--red)">Over by ${money(t.projected-b)}</span>`:`${money(b-t.projected)} left after planned gifts`):"No budget set"}</span>
+    ${moneyInput("kid:"+k.id,b,k.name+" budget")}</div>`).join("")}</div></div>
+  ${pt.length?`<div class="section-title"><h2>Mom & Dad</h2><span class="aside">Counted in the whole-Christmas total</span></div>
+  <div class="card card-pad"><div class="kbud">${pt.map(({k,t,b})=>`<div class="kbud-row c-${kidColor(k)}"><span class="nm"><span class="dot"></span>${esc(k.name)}</span>
+    <span class="info"><b style="color:var(--ink)">${money(t.spent)}</b> spent · <b style="color:var(--ink)">${money(t.projected)}</b> projected · ${t.total} gift${t.total===1?"":"s"}${b!=null?` · ${b-t.projected<0?`<span style="color:var(--red)">over by ${money(t.projected-b)}</span>`:money(b-t.projected)+" left"}`:""}</span>
+    ${moneyInput("kid:"+k.id,b,k.name+" budget")}</div>`).join("")}</div></div>`:""}`;
+}
+
+/* ---------- SEARCH ---------- */
+function viewSearch(){
+  const q=S.search.trim().toLowerCase();
+  const hit=g=>[g.name,g.notes,g.description,g.store,storeOf(g),g.tracking,rname(g.recipientId)].some(s=>String(s||"").toLowerCase().includes(q));
+  const res=S.gifts.filter(g=>S.recipients[g.recipientId]&&!isParentGift(g)&&hit(g)).sort(byName);
+  const people=Object.values(S.recipients).filter(p=>[p.name,p.relationship,p.household].some(s=>String(s||"").toLowerCase().includes(q)));
+  return `<div class="page-head"><div><h1>Search</h1><p class="results-h">${res.length} gift${res.length===1?"":"s"} matching “${esc(S.search.trim())}”</p></div><button class="btn sm" data-action="clearsearch">Clear search</button></div>
+  ${people.length?`<div class="chips" style="margin:0 0 16px">${people.map(p=>`<a class="chip" style="text-decoration:none" href="${hasGivers(p)?"#kid-"+esc(p.id):"#family"}" data-action="clearsearch-nav">${esc(p.name)}${p.household?` <small>${esc(p.household)}</small>`:""}</a>`).join("")}</div>`:""}
+  ${res.length?`<div class="list">${res.map(g=>isPlan(g)?giftCard(g,{showFor:true,showSource:true}):wishCard(g).replace('<div class="gmeta">',`<div class="gmeta"><span>${esc(rname(g.recipientId))} · ${hasGivers(S.recipients[g.recipientId])?"wish list":"idea"}</span>`)).join("")}</div>`:`<div class="card empty">No gifts found.</div>`}`;
+}
+
+/* ---------- modal ---------- */
+let modalKeyHandler=null;
+function openModal(html,cls=""){
+  closePop();
+  const root=$("#modal-root");
+  root.innerHTML=`<div class="backdrop" data-backdrop><div class="modal ${cls}" role="dialog" aria-modal="true">${html}</div></div>`;
+  const bd=root.firstElementChild;
+  bd.addEventListener("mousedown",e=>{if(e.target===bd)bd.dataset.down="1"});
+  bd.addEventListener("click",e=>{if(e.target===bd&&bd.dataset.down)closeModal();bd.dataset.down=""});
+  root.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeModal));
+  modalKeyHandler=e=>{if(e.key==="Escape")closeModal()};
+  document.addEventListener("keydown",modalKeyHandler);
+  return root.querySelector(".modal");
+}
+function closeModal(){$("#modal-root").innerHTML="";if(modalKeyHandler)document.removeEventListener("keydown",modalKeyHandler);modalKeyHandler=null;if(S.pending)render()}
+function confirmBox(title,body,label,fn){
+  const m=openModal(`<div class="m-head"><h2>${esc(title)}</h2></div><p class="muted" style="margin:0">${body}</p>
+    <div class="m-foot"><span class="spacer"></span><button class="btn" data-close>Cancel</button><button class="btn red" data-ok>${esc(label)}</button></div>`,"small");
+  m.querySelector("[data-ok]").addEventListener("click",async()=>{closeModal();await fn()});
+}
+
+function recipientOptions(sel){
+  const ks=kids(),fam=family();
+  const ps=parents();
+  return `<optgroup label="Our kids">${ks.map(k=>`<option value="${esc(k.id)}"${sel===k.id?" selected":""}>${esc(k.name)}</option>`).join("")}</optgroup>`+
+    (ps.length?`<optgroup label="Mom & Dad">${ps.map(k=>`<option value="${esc(k.id)}"${sel===k.id?" selected":""}>${esc(k.name)}</option>`).join("")}</optgroup>`:"")+
+    (fam.length?`<optgroup label="Family & friends">${fam.map(p=>`<option value="${esc(p.id)}"${sel===p.id?" selected":""}>${esc(p.name)}${p.household?" · "+esc(p.household):""}</option>`).join("")}</optgroup>`:"");
+}
+function radios(name,list,val){
+  return `<div class="opts">${list.map(([v,l])=>`<label><input type="radio" name="${name}" value="${v}"${val===v?" checked":""}><span>${l}</span></label>`).join("")}</div>`;
+}
+function resizeImage(file){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();fr.onerror=rej;
+    fr.onload=()=>{const img=new Image();img.onerror=rej;img.onload=()=>{
+      const M=360;const s=Math.min(1,M/Math.max(img.width,img.height));
+      const c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+      const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+      res(c.toDataURL("image/jpeg",0.78));};img.src=fr.result};
+    fr.readAsDataURL(file);
+  });
+}
+
+function openGift(g,isNew){
+  const ks=kids();
+  const d={stage:"plan",status:"planning",source:"none",priority:"",recipientId:ks[0]?.id||"",...g};
+  if(!d.recipientId&&family()[0])d.recipientId=family()[0].id;
+  let img=safeImg(d.image);
+  const title=isNew?(d.stage==="wish"?"New wish list item":"New gift"):"Edit gift";
+  const m=openModal(`
+  <form id="gf" novalidate>
+    <div class="m-head"><h2>${title}</h2><button type="button" class="icon-btn" data-close aria-label="Close">${I.close}</button></div>
+    <label class="field"><span class="lbl">Gift name</span><input class="inp" name="name" value="${esc(d.name||"")}" placeholder="e.g. LEGO Ninjago Dragon" maxlength="200" autocomplete="off"></label>
+    <div class="row2">
+      <label class="field"><span class="lbl">For</span><select class="inp" name="recipientId">${recipientOptions(d.recipientId)}</select></label>
+      <label class="field"><span class="lbl">Estimated price</span><span class="money-wrap"><input class="inp" name="est" inputmode="decimal" value="${num(d.est)!=null?esc(d.est):""}" placeholder="0"></span></label>
+    </div>
+    <div class="field"><span class="lbl">Where does it go?</span>${radios("stage",[["wish","<span class='wl-label'>Wish list</span>"],["plan","Gift plan (we’re giving it)"]],d.stage)}</div>
+    <div class="field plan-only giver-kid"><span class="lbl">Who’s it from?</span>${radios("source",SOURCES.map(([v])=>[v,v==="none"?"Decide later":SOURCE_SHORT[v]]),SOURCES.some(([v])=>v===d.source)?d.source:"none")}</div>
+    <div class="field plan-only giver-parent"><span class="lbl">Who’s it from?</span>${radios("psource",PSOURCES.map(([v])=>[v,v==="none"?"Decide later":v==="spouse"?"<span class='sp-label'>Spouse</span>":SOURCE_SHORT[v]]),PSOURCES.some(([v])=>v===d.source)?d.source:"none")}</div>
+    <div class="row2 plan-only">
+      <label class="field"><span class="lbl">Status</span><select class="inp" name="status">${STATUSES.map(([v,l])=>`<option value="${v}"${d.status===v?" selected":""}>${l}</option>`).join("")}</select></label>
+      <label class="field bought-only"><span class="lbl">Price paid</span><span class="money-wrap"><input class="inp" name="actual" inputmode="decimal" value="${num(d.actual)!=null?esc(d.actual):""}" placeholder="${num(d.est)!=null?esc(d.est):"0"}"></span></label>
+    </div>
+    <div class="field kid-only"><span class="lbl">Priority <small>optional</small></span>${radios("priority",[["","None"],...PRIORITIES],d.priority||"")}</div>
+    <label class="switch"${reimbOn()?"":" hidden"}><input type="checkbox" name="reimbursable"${d.reimbursable?" checked":""}><span><b>🎓 Reimbursable</b><small>${esc(reimbNote())}</small></span></label>
+    <label class="field"><span class="lbl">Shopping link <small>optional</small></span><input class="inp" name="link" value="${esc(d.link||"")}" placeholder="Paste a product link" inputmode="url" autocomplete="off"></label>
+    <label class="field"><span class="lbl">Notes <small>optional</small></span><textarea class="inp" name="notes" rows="2" placeholder="Size, color, who’s picking it up…">${esc(d.notes||"")}</textarea></label>
+    <details class="more"${d.description||img||d.tracking||d.store?" open":""}><summary>More details</summary>
+      <label class="field"><span class="lbl">Description</span><textarea class="inp" name="description" rows="2">${esc(d.description||"")}</textarea></label>
+      <div class="row2">
+        <label class="field"><span class="lbl">Store</span><input class="inp" name="store" value="${esc(d.store||"")}" placeholder="${esc(hostOf(d.link)||"Auto from link")}"></label>
+        <label class="field plan-only"><span class="lbl">Order / tracking</span><input class="inp" name="tracking" value="${esc(d.tracking||"")}" placeholder="Order # or tracking"></label>
+      </div>
+      <div class="field"><span class="lbl">Photo</span><div class="photo"><span id="pv">${img?`<img src="${img}" alt="">`:""}</span>
+        <label class="btn sm">${img?"Change photo":"Add photo"}<input type="file" accept="image/*" id="pf" hidden></label>
+        <button type="button" class="btn sm ghost danger" id="prm" ${img?"":"hidden"}>Remove</button></div></div>
+    </details>
+    <div class="m-foot">
+      ${isNew?"":`<button type="button" class="btn ghost danger" id="gdel">Delete</button><button type="button" class="btn ghost" id="gdup">Duplicate</button>`}
+      <span class="spacer"></span><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn primary">${isNew?"Add":"Save"}</button>
+    </div>
+  </form>`);
+  const f=m.querySelector("#gf");
+  const sync=()=>{
+    const r=S.recipients[f.recipientId.value];const kid=r?.type==="kid";const kind=hasGivers(r)?r.type:"family";
+    f.dataset.kid=kid?"1":"0";
+    f.dataset.stage=f.querySelector("[name=stage]:checked")?.value||"plan";
+    f.dataset.bought=BOUGHT.has(f.status.value)?"1":"0";
+    f.querySelector(".giver-kid").style.display=kind==="kid"?"":"none";
+    f.querySelector(".giver-parent").style.display=kind==="parent"?"":"none";
+    f.querySelector(".wl-label").textContent=kind==="family"?"Just an idea":"Wish list";
+    f.querySelector(".sp-label").textContent="From "+(r?.spouseName||"Spouse");
+  };
+  sync();f.addEventListener("change",sync);
+  f.link.addEventListener("input",()=>{f.store.placeholder=hostOf(normLink(f.link.value))||"Auto from link"});
+  m.querySelector("#pf").addEventListener("change",async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{img=await resizeImage(file);m.querySelector("#pv").innerHTML=`<img src="${img}" alt="">`;m.querySelector("#prm").hidden=false}catch(err){toast("Couldn’t read that image.")}
+  });
+  m.querySelector("#prm").addEventListener("click",()=>{img="";m.querySelector("#pv").innerHTML="";m.querySelector("#prm").hidden=true});
+  const gather=()=>{
+    const r=S.recipients[f.recipientId.value];const kid=r?.type==="kid";
+    const stage=f.querySelector("[name=stage]:checked")?.value||"plan";
+    return {...d,recipientId:f.recipientId.value,stage,name:f.name.value.trim(),est:f.est.value,
+      status:stage==="plan"?f.status.value:(d.status||"planning"),
+      actual:BOUGHT.has(f.status.value)&&stage==="plan"?f.actual.value:(d.actual??null),
+      source:kid?(f.querySelector("[name=source]:checked")?.value||"none"):r?.type==="parent"?(f.querySelector("[name=psource]:checked")?.value||"none"):"none",
+      priority:kid?(f.querySelector("[name=priority]:checked")?.value||""):(d.priority||""),
+      reimbursable:f.reimbursable.checked,link:f.link.value,store:f.store.value,notes:f.notes.value,description:f.description.value,tracking:f.tracking.value,image:img};
+  };
+  f.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const v=gather();
+    if(!v.name){f.name.classList.add("shake");f.name.focus();setTimeout(()=>f.name.classList.remove("shake"),400);return}
+    if(!v.recipientId||!S.recipients[v.recipientId]){toast("Pick who it’s for first.");return}
+    const ok=await saveGift(v,isNew?null:d.id);
+    if(ok){closeModal();toast(isNew?(v.stage==="wish"?"Added to the list":"Gift added"):"Saved")}
+  });
+  if(!isNew){
+    m.querySelector("#gdel").addEventListener("click",()=>askDelete(d));
+    m.querySelector("#gdup").addEventListener("click",async()=>{closeModal();await duplicate(d)});
+  }
+  setTimeout(()=>{if(isNew)f.name.focus()},60);
+}
+function openAddPlan(rid,src){
+  const r=S.recipients[rid];if(!r)return;
+  const isKid=hasGivers(r);
+  const wish=giftsFor(rid).filter(g=>!isPlan(g)).sort((a,b)=>PRIO_RANK[a.priority||""]-PRIO_RANK[b.priority||""]||byName(a,b));
+  if(!wish.length){openGift({recipientId:rid,stage:"plan",source:src||"none",status:"planning"},true);return}
+  const m=openModal(`
+    <div class="m-head"><h2>Add to ${esc(r.name)}’s ${isKid?"gift plan":"planned gifts"}</h2><button type="button" class="icon-btn" data-close aria-label="Close">${I.close}</button></div>
+    ${isKid?`<div class="field"><span class="lbl">Who’s it from?</span>${radios("psrc",srcList(r).map(([v])=>[v,v==="none"?"Decide later":esc(srcShort(v,r))]),srcList(r).some(([v])=>v===src)?src:"none")}</div>`:""}
+    <div class="pick-h">Pick from ${isKid?"the wish list":"their ideas"} <span class="muted" style="font-weight:500">· tap to add, details carry over</span></div>
+    <div class="pick-list">${wish.map(g=>`<button type="button" class="pick" data-pick="${esc(g.id)}">
+      ${thumb(g)}
+      <span class="p-main"><span class="p-name">${esc(g.name||"Untitled")}</span>
+      <span class="p-meta">${g.priority?`<span class="prio prio-${esc(g.priority)}">${PRIO_LABEL[g.priority]}</span>`:""}${num(g.est)!=null?`<span>~${money(g.est)}</span>`:""}${storeOf(g)?`<span>${esc(storeOf(g))}</span>`:""}${reimbChip(g)}</span></span>
+      <span class="p-add">${I.plus} Add</span></button>`).join("")}</div>
+    <div class="m-foot"><button type="button" class="btn" id="pnew">${I.plus} Something new instead</button><span class="spacer"></span><button type="button" class="btn ghost" data-close>Done</button></div>`);
+  const curSrc=()=>isKid?(m.querySelector("[name=psrc]:checked")?.value||"none"):"none";
+  m.querySelectorAll("[data-pick]").forEach(b=>b.addEventListener("click",async()=>{
+    const g=S.gifts.find(x=>x.id===b.dataset.pick);if(!g)return;
+    const s=curSrc();b.classList.add("done");
+    const ok=await patchGift(g.id,{stage:"plan",source:s,status:BOUGHT.has(g.status)?g.status:"planning"},isKid?`${g.name} added · ${srcShort(s,r)}`:`${g.name} added`);
+    if(!ok){b.classList.remove("done");return}
+    b.remove();
+    if(!m.querySelector("[data-pick]"))closeModal();
+  }));
+  m.querySelector("#pnew").addEventListener("click",()=>{const s=curSrc();closeModal();openGift({recipientId:rid,stage:"plan",source:s,status:"planning"},true)});
+}
+function askDelete(g){
+  confirmBox("Delete this gift?",`“${esc(g.name)}” for ${esc(rname(g.recipientId))} will be removed for both of you. This can’t be undone.`,"Delete",
+    async()=>{await write(()=>giftRef(g.id).delete(),"Gift deleted")});
+}
+async function duplicate(g){
+  const copy={...g,status:isPlan(g)?"planning":g.status,actual:null,tracking:"",createdAt:Date.now()};
+  delete copy.id;
+  await saveGift(copy,null);toast("Duplicated");
+}
+function openBought(g){
+  if(!g)return;
+  const cur=isBought(g)?g.status:"ordered";
+  const m=openModal(`<form id="bf">
+    <div class="m-head"><h2>Bought it 🎁</h2><button type="button" class="icon-btn" data-close aria-label="Close">${I.close}</button></div>
+    <p style="margin:-6px 0 16px" class="muted"><b style="color:var(--ink)">${esc(g.name)}</b> for ${esc(rname(g.recipientId))}</p>
+    <label class="field"><span class="lbl">What did you pay?</span><span class="money-wrap"><input class="inp" name="actual" inputmode="decimal" value="${esc(num(g.actual)??num(g.est)??"")}" placeholder="0"></span></label>
+    <div class="field"><span class="lbl">Status</span>${radios("status",[["ordered","Ordered"],["arrived","Arrived"],["wrapped","Wrapped"]],cur)}</div>
+    <label class="field"><span class="lbl">Order / tracking <small>optional</small></span><input class="inp" name="tracking" value="${esc(g.tracking||"")}"></label>
+    <label class="switch"${reimbOn()?"":" hidden"}><input type="checkbox" name="reimbursable"${g.reimbursable?" checked":""}><span><b>🎓 Reimbursable</b><small>${esc(reimbNote())}</small></span></label>
+    <div class="m-foot"><span class="spacer"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div>
+  </form>`,"small");
+  const f=m.querySelector("#bf");
+  setTimeout(()=>{f.actual.focus();f.actual.select()},60);
+  f.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const ok=await patchGift(g.id,{actual:num(f.actual.value),status:f.querySelector("[name=status]:checked").value,tracking:f.tracking.value.trim(),reimbursable:f.reimbursable.checked});
+    if(ok){closeModal();toast("Marked as bought")}
+  });
+}
+function openPerson(p,isNew){
+  const d={name:"",relationship:"",household:"",budget:null,notes:"",...p};
+  const households=[...new Set(family().map(x=>(x.household||"").trim()).filter(Boolean))].sort();
+  const m=openModal(`<form id="pfm">
+    <div class="m-head"><h2>${isNew?"Add a person":"Edit "+esc(d.name)}</h2><button type="button" class="icon-btn" data-close aria-label="Close">${I.close}</button></div>
+    <label class="field"><span class="lbl">Name</span><input class="inp" name="name" value="${esc(d.name)}" placeholder="e.g. Grandma Jan" maxlength="80" autocomplete="off"></label>
+    <div class="row2">
+      <label class="field"><span class="lbl">Relationship <small>optional</small></span><input class="inp" name="relationship" list="rels" value="${esc(d.relationship)}" placeholder="Grandparent"><datalist id="rels">${RELATIONSHIPS.map(r=>`<option value="${esc(r)}">`).join("")}</datalist></label>
+      <label class="field"><span class="lbl">Household / group <small>optional</small></span><input class="inp" name="household" list="hhs" value="${esc(d.household)}" placeholder="e.g. Nilsen side"><datalist id="hhs">${households.map(h=>`<option value="${esc(h)}">`).join("")}</datalist></label>
+    </div>
+    <label class="field"><span class="lbl">Budget for them <small>optional</small></span><span class="money-wrap"><input class="inp" name="budget" inputmode="decimal" value="${num(d.budget)!=null?esc(d.budget):""}"></span></label>
+    <label class="field"><span class="lbl">Notes <small>optional</small></span><textarea class="inp" name="notes" rows="2" placeholder="Sizes, likes, what you gave last year…">${esc(d.notes)}</textarea></label>
+    <div class="m-foot"><span class="spacer"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">${isNew?"Add person":"Save"}</button></div>
+  </form>`,"small");
+  const f=m.querySelector("#pfm");setTimeout(()=>f.name.focus(),60);
+  f.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const name=f.name.value.trim();if(!name){f.name.classList.add("shake");f.name.focus();setTimeout(()=>f.name.classList.remove("shake"),400);return}
+    if(!guard())return;
+    const ref=isNew?S.db.collection("recipients").doc():S.db.collection("recipients").doc(d.id);
+    const body={type:"family",name,relationship:f.relationship.value.trim(),household:f.household.value.trim(),budget:num(f.budget.value),notes:f.notes.value.trim(),createdAt:d.createdAt||Date.now(),updatedAt:Date.now()};
+    const ok=await write(()=>ref.set(body));
+    if(ok){closeModal();toast(isNew?name+" added":"Saved")}
+  });
+}
+
+/* ---------- popover ---------- */
+function closePop(){const p=$("#pop");if(p)p.remove()}
+function openPop(anchor,html){
+  closePop();
+  const p=document.createElement("div");p.className="pop";p.id="pop";p.innerHTML=html;document.body.appendChild(p);
+  const r=anchor.getBoundingClientRect();const pw=p.offsetWidth,ph=p.offsetHeight;
+  let left=Math.min(window.innerWidth-pw-10,Math.max(10,r.right-pw));
+  let top=r.bottom+6;if(top+ph>window.innerHeight-10)top=Math.max(10,r.top-ph-6);
+  p.style.left=left+"px";p.style.top=top+"px";
+}
+function giftMenu(anchor,g){
+  const gr=S.recipients[g.recipientId];const kid=hasGivers(gr);
+  let h=`<button data-action="edit" data-id="${esc(g.id)}">Edit</button><button data-action="dup" data-id="${esc(g.id)}">Duplicate</button>${reimbOn()?`<button data-action="reimb" data-id="${esc(g.id)}">🎓 ${g.reimbursable?"Not reimbursable":"Mark reimbursable"}</button>`:""}`;
+  if(isPlan(g)){
+    if(kid)h+=`<hr><div class="ph">Move to</div>`+srcList(gr).filter(([s])=>s!==(g.source||"none")).map(([s,l])=>`<button data-action="movesrc" data-id="${esc(g.id)}" data-src="${s}">${I[s]} ${s==="none"?"Not decided yet":l}</button>`).join("");
+    h+=`<hr><button data-action="towish" data-id="${esc(g.id)}">Back to ${kid?"wish list":"ideas"}</button>`;
+  }else{
+    h+=kid?`<hr><button data-action="planpick" data-id="${esc(g.id)}">Add to gift plan…</button>`:`<hr><button data-action="toplan" data-id="${esc(g.id)}">Move to planned gifts</button>`;
+  }
+  h+=`<hr><button class="danger" data-action="del" data-id="${esc(g.id)}">Delete…</button>`;
+  openPop(anchor,h);
+}
+function planPicker(anchor,g){
+  openPop(anchor,`<div class="ph">Who’s it from?</div>`+srcList(S.recipients[g.recipientId]).map(([s])=>`<button data-action="toplan" data-id="${esc(g.id)}" data-src="${s}">${I[s]||""} ${s==="none"?"Decide later":esc(srcShort(s,g.recipientId))}</button>`).join(""));
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click",async e=>{
+  const pop=$("#pop");
+  if(pop&&!pop.contains(e.target)&&!e.target.closest('[data-action="menu"],[data-action="planpick"],[data-action="personmenu"]'))closePop();
+  const el=e.target.closest("[data-action]");if(!el)return;
+  if(el.tagName==="SELECT"||el.type==="checkbox")return;
+  const a=el.dataset.action,id=el.dataset.id;
+  const g=id?S.gifts.find(x=>x.id===id):null;
+  const inPop=!!el.closest("#pop");
+  switch(a){
+    case "edit": if(g){closePop();openGift(g,false)} break;
+    case "menu": if(g){e.preventDefault();giftMenu(el,g)} break;
+    case "planpick": if(g){e.preventDefault();planPicker(inPop?(document.querySelector(`[data-action="menu"][data-id="${CSS.escape(id)}"]`)||el):el,g)} break;
+    case "toplan": if(g){closePop();await patchGift(g.id,{stage:"plan",source:hasGivers(S.recipients[g.recipientId])?(el.dataset.src||"none"):"none",status:BOUGHT.has(g.status)?g.status:"planning"},hasGivers(S.recipients[g.recipientId])?`Added to plan · ${srcShort(el.dataset.src||"none",g.recipientId)}`:"Moved to planned gifts")} break;
+    case "towish": if(g){closePop();await patchGift(g.id,{stage:"wish"},isKidGift(g)?"Moved back to wish list":"Moved back to ideas")} break;
+    case "movesrc": if(g){closePop();await patchGift(g.id,{source:el.dataset.src},"Moved to "+srcShort(el.dataset.src,g.recipientId))} break;
+    case "peek": S.peek[id]=true;render(); break;
+    case "unpeek": S.peek[id]=false;render(); break;
+    case "dup": if(g){closePop();await duplicate(g)} break;
+    case "reimb": if(g){closePop();await patchGift(g.id,{reimbursable:!g.reimbursable},g.reimbursable?"No longer reimbursable":"Marked reimbursable")} break;
+    case "del": if(g){closePop();askDelete(g)} break;
+    case "bought": if(g)openBought(g); break;
+    case "add": {
+      const stage=el.dataset.stage||"plan";
+      closePop();
+      if(stage==="plan"){openAddPlan(el.dataset.rid,el.dataset.src||"none");break}
+      openGift({recipientId:el.dataset.rid,stage,source:el.dataset.src||"none",status:"planning"},true);
+      break;
+    }
+    case "kidtab": S.kidTab[id]=el.dataset.tab;render(); break;
+    case "addperson": openPerson({},true); break;
+    case "personmenu": {
+      const p=S.recipients[id];if(!p)break;e.preventDefault();
+      openPop(el,`<button data-action="editperson" data-id="${esc(id)}">Edit details</button><button data-action="add" data-rid="${esc(id)}" data-stage="plan">Add a gift</button><button data-action="add" data-rid="${esc(id)}" data-stage="wish">Add an idea</button><hr><button class="danger" data-action="delperson" data-id="${esc(id)}">Remove person…</button>`);
+      break;
+    }
+    case "editperson": closePop();if(S.recipients[id])openPerson(S.recipients[id],false); break;
+    case "delperson": {
+      closePop();const p=S.recipients[id];if(!p)break;const n=giftsFor(id).length;
+      confirmBox(`Remove ${p.name}?`,`${esc(p.name)}${n?` and their ${n} gift${n===1?"":"s"}`:""} will be removed for both of you. This can’t be undone.`,"Remove",async()=>{
+        if(!guard())return;
+        for(const x of giftsFor(id)){const ok=await write(()=>giftRef(x.id).delete());if(!ok)return}
+        await write(()=>S.db.collection("recipients").doc(id).delete(),p.name+" removed");
+      });
+      break;
+    }
+    case "clearfilters": S.shop={person:"",source:"",status:"",priority:"",store:"",reimb:""};render(); break;
+    case "clearsearch": clearSearch(); break;
+    case "clearsearch-nav": clearSearch(true); break;
+  }
+});
+document.addEventListener("change",async e=>{
+  const el=e.target;
+  if(el.matches('select[data-action="status"]')){
+    const g=S.gifts.find(x=>x.id===el.dataset.id);if(!g)return;
+    el.className="status st-"+el.value;
+    await setStatus(g,el.value);
+  }else if(el.matches('input[data-action="ready"]')){
+    const g=S.gifts.find(x=>x.id===el.dataset.id);if(!g)return;
+    if(el.checked)await setStatus(g,"wrapped");else await patchGift(g.id,{status:"arrived"});
+  }else if(el.matches("select[data-filter]")){
+    S.shop[el.dataset.filter]=el.value;render();
+  }else if(el.matches("input[data-budget]")){
+    const key=el.dataset.budget;const v=num(el.value);
+    if(el.value.trim()&&v==null){toast("Enter a number, like 500");return}
+    if(!guard())return;
+    if(key==="total"||key==="family"){
+      const field=key==="total"?"totalBudget":"familyBudget";
+      if(num(S.settings[field])===v)return;
+      await write(()=>S.db.doc("settings/main").set({...S.settings,[field]:v,updatedAt:Date.now()}),v==null?"Budget cleared":"Budget saved");
+    }else if(key.startsWith("kid:")){
+      const kid=key.slice(4);if(!S.recipients[kid]||num(S.recipients[kid].budget)===v)return;
+      await write(()=>S.db.collection("recipients").doc(kid).update({budget:v}),v==null?"Budget cleared":"Budget saved");
+    }
+  }
+});
+document.addEventListener("focusout",()=>{setTimeout(()=>{if(S.pending&&!appBusy())render()},0)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input[data-budget]"))e.target.blur()});
+
+const sInput=$("#search");
+sInput.addEventListener("input",()=>{S.search=sInput.value;$("#searchbox").classList.toggle("has",!!sInput.value);render()});
+function clearSearch(keepHash){sInput.value="";S.search="";$("#searchbox").classList.remove("has");if(!keepHash)render();else setTimeout(render,0)}
+$("#searchclear").addEventListener("click",()=>clearSearch());
+window.addEventListener("hashchange",()=>{if(S.search)clearSearch(true);closePop();render();window.scrollTo(0,0)});
+
+$("#fab").addEventListener("click",()=>{
+  const r=route();
+  if(r.name==="kid"&&S.recipients[r.id]){if(S.kidTab[r.id]==="wish")openGift({recipientId:r.id,stage:"wish"},true);else openAddPlan(r.id,"none")}
+  else if(r.name==="family"){const f=family();if(!f.length)openPerson({},true);else openGift({recipientId:f[0].id,stage:"plan"},true)}
+  else openGift({stage:"plan"},true);
+});
+
+$("#demoToggle").addEventListener("change",e=>{setDemo(e.target.checked);toast(e.target.checked?"Demo mode on · sample data, nothing saves":"Demo mode off")});
+let startDemo=false;try{startDemo=localStorage.getItem("clhq-demo")==="1"}catch(e){}
+if(startDemo)setDemo(true);
+render();renderBanner();boot();
+})();
+</script>
+</body>
+</html>
