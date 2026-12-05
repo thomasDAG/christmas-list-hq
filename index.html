@@ -7,7 +7,7 @@
 <meta name="description" content="A shared Christmas gift planner for families: wish lists, who each gift is from, what’s bought and what you’re spending.">
 <meta name="theme-color" content="#1E3B30">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2232%22 fill=%22%231E3B30%22/%3E%3Cpath d=%22M32 12l5.4 14.2 15.1 1.3-11.4 9.9 3.4 14.6L32 44.2l-12.5 7.8 3.4-14.6-11.4-9.9 15.1-1.3z%22 fill=%22%23D2AE67%22/%3E%3C/svg%3E">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -23,6 +23,7 @@
   color-scheme:light;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--cream);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 @media(min-width:900px){body{padding-bottom:60px}}
@@ -36,7 +37,9 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;margin:0
 .topbar .wrap{display:flex;align-items:center;gap:16px;height:62px}
 .brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--cream);font-family:var(--serif);font-size:19px;font-weight:600;white-space:nowrap}
 .brand svg{color:var(--gold-2)}
-.topnav{display:none;gap:2px;flex:1;justify-content:center}
+.topnav{display:none;gap:2px;flex:1 1 auto;min-width:0;justify-content:safe center;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+.topnav::-webkit-scrollbar{display:none}
+.topnav a,.topnav .sep{flex:none}
 .topnav a{color:rgba(248,243,234,.78);text-decoration:none;padding:8px 12px;border-radius:999px;font-weight:500;font-size:14px;white-space:nowrap}
 .topnav a:hover{color:var(--cream);background:rgba(255,255,255,.07)}
 .topnav a.on{color:var(--green);background:var(--cream)}
@@ -46,7 +49,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;margin:0
 .search input::placeholder{color:rgba(248,243,234,.6)}
 .search button{background:none;border:0;color:var(--cream);cursor:pointer;padding:4px;display:none}
 .search.has button{display:block}
-@media(min-width:900px){.topnav{display:flex}.search{flex:0 0 220px}}
+@media(min-width:900px){.topnav{display:flex}.search{flex:0 1 220px;min-width:130px}}
 
 /* Bottom nav (mobile) */
 .bottomnav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--paper);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
@@ -415,6 +418,7 @@ details.more[open] summary::before{content:"– "}
 .demo-sw input:focus-visible+.track{outline:2px solid var(--green-3);outline-offset:2px}
 .demo-note{font-size:13px;color:var(--muted);flex:1;min-width:220px}
 .brand-t{white-space:nowrap}
+@media(max-width:640px){.inp,.search input,.money-in input,.filters select,.status{font-size:16px}}
 @media(max-width:430px){.brand{font-size:16px;gap:6px}.topbar .wrap{gap:10px}}
 .gear{flex:none;width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:rgba(248,243,234,.8)}
 .gear:hover,.gear.on{background:rgba(255,255,255,.12);color:var(--cream)}
@@ -573,11 +577,18 @@ const hasGivers=r=>r?.type==="kid"||r?.type==="parent";
 const isParentGift=g=>S.recipients[g.recipientId]?.type==="parent";
 const isFamGift=g=>{const r=S.recipients[g.recipientId];return !!r&&!hasGivers(r)};
 function srcList(r){
-  if(r?.type!=="parent")return SOURCES;
+  if(r?.type!=="parent")return SOURCES.map(([v,l])=>v==="parents"?[v,"From "+parentsLabel()]:[v,l]);
   return PSOURCES.map(([v,l])=>v==="spouse"?[v,"From "+(r.spouseName||"Spouse")]:[v,l]);
+}
+function parentsLabel(){
+  const ps=parents();
+  if(ps.length===2)return ps[0].name+" & "+ps[1].name;
+  if(ps.length===1)return ps[0].name;
+  return "Mom & Dad";
 }
 function srcShort(s,rOrId){
   const r=typeof rOrId==="string"?S.recipients[rOrId]:rOrId;
+  if(s==="parents")return parentsLabel();
   if(s==="spouse")return r?.spouseName||"Spouse";
   return SOURCE_SHORT[s]||"Undecided";
 }
@@ -803,8 +814,15 @@ function sbDb(hid){
   const timers={};
   const reload=t=>{clearTimeout(timers[t]);timers[t]=setTimeout(()=>load(t).catch(e=>console.error(e)),150)};
   const ch=sb.channel("hh-"+hid);
-  ["recipients","gifts","settings"].forEach(t=>ch.on("postgres_changes",{event:"*",schema:"public",table:t,filter:"household_id=eq."+hid},()=>reload(t)));
-  ch.subscribe();
+  ["recipients","gifts","settings"].forEach(t=>ch.on("postgres_changes",{event:"*",schema:"public",table:t,filter:"household_id=eq."+hid},pl=>{
+    const h=(pl.new&&pl.new.household_id)||(pl.old&&pl.old.household_id);
+    if(!h||h===hid)reload(t);
+  }));
+  let wasDown=false;
+  ch.subscribe(st=>{
+    if(st==="SUBSCRIBED"){if(wasDown)["recipients","gifts","settings"].forEach(reload);wasDown=false}
+    else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED")wasDown=true;
+  });
   const fail=e=>{throw {code:e&&(e.code==="42501"||e.code==="PGRST301")?"invalid_argument":"unavailable",message:e&&e.message}};
   function ref(t,id){
     const isS=t==="settings";
@@ -870,17 +888,22 @@ async function boot(){
 }
 async function enter(session){
   if(S.user&&S.user.id===session.user.id)return;
-  S.user=session.user;S.view="loading";render();
+  S.user=session.user;S.view="loading";S.auth.err="";S.auth.busy=false;
+  if(S.demo)setDemo(false);
+  render();
   if(/access_token|refresh_token|type=/.test(location.hash))history.replaceState(null,"",location.pathname+"#home");
-  try{await sb.rpc("accept_invites")}catch(e){}
+  let joined=[];
+  try{const {data}=await sb.rpc("accept_invites");joined=Array.isArray(data)?data:[]}catch(e){}
   await loadMemberships();
   if(!S.memberships.length){S.view="onboard";render();return}
   let pick=null;try{pick=localStorage.getItem("clhq-household")}catch(e){}
-  const m=S.memberships.find(x=>x.household_id===pick)||S.memberships[0];
+  const newOne=joined.length?S.memberships.find(x=>joined.includes(x.household_id)):null;
+  const m=newOne||S.memberships.find(x=>x.household_id===pick)||S.memberships[0];
   openHousehold(m.household_id);
+  if(newOne)toast("You joined "+newOne.name);
 }
 async function loadMemberships(){
-  const {data,error}=await sb.from("household_members").select("household_id,households(id,name)").eq("user_id",S.user.id);
+  const {data,error}=await sb.from("household_members").select("household_id,joined_at,households(id,name)").eq("user_id",S.user.id).order("joined_at",{ascending:false});
   S.memberships=error?[]:data.filter(x=>x.households).map(x=>({household_id:x.household_id,name:x.households.name}));
 }
 function openHousehold(hid){
@@ -892,12 +915,13 @@ function openHousehold(hid){
   connect(hid);S.view="app";renderBanner();render();
 }
 async function loadPeople(){
-  if(!S.household)return;
+  if(!S.household||S.peopleLoading)return;S.peopleLoading=true;
   const hid=S.household.id;
   const [m,i]=await Promise.all([
     sb.from("household_members").select("user_id,email,joined_at").eq("household_id",hid).order("joined_at"),
     sb.from("household_invites").select("id,email,created_at").eq("household_id",hid).order("created_at")
   ]);
+  S.peopleLoading=false;
   S.people={members:m.data||[],invites:i.data||[]};render();
 }
 const KID_CYCLE=["green","red","gold","blue","plum"];
@@ -934,7 +958,7 @@ function viewGate(){
       <div class="gate-hero"><div class="gate-star">${GATE_STAR}</div><h1>Christmas List HQ</h1><p>One shared plan for every gift. Wish lists, who it’s from, what’s bought and what you’re spending, on both your phones.</p></div>
       <div class="card gate-card">
       ${a.sent?`<h2>Check your email</h2><p class="muted">We sent a sign-in link to <b style="color:var(--ink)">${esc(a.email)}</b>. Open it on this device. It can take a minute to arrive.</p>
-        <form data-g="code" class="gate-form"><label class="field"><span class="lbl">Or type the 6-digit code from the email</span><input class="inp code-inp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" value="${esc(a.code)}" data-gin="code"></label>
+        <form data-g="code" class="gate-form"><label class="field"><span class="lbl">Or type the code from the email</span><input class="inp code-inp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Code" value="${esc(a.code)}" data-gin="code"></label>
         ${a.err?`<p class="gate-err">${esc(a.err)}</p>`:""}
         <button class="btn primary wide" type="submit"${a.busy?" disabled":""}>${a.busy?"Checking…":"Sign in with code"}</button></form>
         <p class="gate-small"><button class="link-btn" data-g="restart">Use a different email</button> · <button class="link-btn" data-g="resend">Send it again</button></p>`
@@ -1190,7 +1214,7 @@ function renderNav(r){
   $("#bottomnav").innerHTML=
     `<a href="#home"${on("home")}>${I.home}Home</a>`+
     `<a href="#kids"${kidActive?' class="on"':""}>${I.kids}Kids</a>`+
-    (parents().length?`<a href="#parents"${parActive?' class="on"':""}>${I.us}Mom/Dad</a>`:"")+
+    (parents().length?`<a href="#parents"${parActive?' class="on"':""}>${I.us}Parents</a>`:"")+
     `<a href="#family"${on("family")}>${I.family}Family</a>`+
     `<a href="#shopping"${on("shopping")}>${I.cart}Shop</a>`+
     `<a href="#budget"${on("budget")}>${I.wallet}Budget</a>`;
@@ -1287,7 +1311,7 @@ function viewHome(){
   ${reimbCard(t,budget)}
 
   <div class="section-title"><h2>The kids</h2><span class="aside">${ks.length?"Tap a card to open their list":""}</span></div>
-  ${ks.length?`<div class="kids">${ks.map(kidCard).join("")}</div>`:`<div class="card empty"><h3>No kids set up yet</h3>Their pages will appear here.</div>`}
+  ${ks.length?`<div class="kids">${ks.map(kidCard).join("")}</div>`:`<div class="card empty"><h3>No kids added</h3>Add them in <a href="#settings">Settings</a> and their pages will appear here.</div>`}
   ${ks.length?`<div class="section-title"><h2>Every gift, side by side</h2><span class="aside">Tap a gift to edit it</span></div>${viewBoard(ks)}`:""}
 
   <div class="two" style="margin-top:28px">
@@ -1463,7 +1487,7 @@ function viewShopping(){
   if(f.status)items=items.filter(g=>g.status===f.status);
   if(f.priority)items=items.filter(g=>(g.priority||"")===(f.priority==="__none"?"":f.priority));
   if(f.store)items=items.filter(g=>storeOf(g)===f.store);
-  if(f.reimb)items=items.filter(g=>!!g.reimbursable===(f.reimb==="yes"));
+  if(f.reimb&&reimbOn())items=items.filter(g=>!!g.reimbursable===(f.reimb==="yes"));
   const sum=items.reduce((a,g)=>a+(num(g.est)||0),0);
   const rsum=items.reduce((a,g)=>a+(g.reimbursable?(num(g.est)||0):0),0);
   const noPrice=items.filter(g=>num(g.est)==null).length;
@@ -1476,15 +1500,15 @@ function viewShopping(){
   return `
   <div class="page-head"><div><div class="eyebrow">Your go-to screen</div><h1>Shopping list</h1><p>Every planned gift that isn’t bought yet.</p></div></div>
   <div class="filters">
-    ${sel("person","Everyone",`<option value="__kids"${f.person==="__kids"?" selected":""}>All kids</option><option value="__family"${f.person==="__family"?" selected":""}>All extended family</option>`+(parents().length?`<option value="__parents"${f.person==="__parents"?" selected":""}>Mom & Dad</option>`+parents().map(k=>`<option value="${esc(k.id)}"${f.person===k.id?" selected":""}>${esc(k.name)}</option>`).join(""):"")+ks.map(k=>`<option value="${esc(k.id)}"${f.person===k.id?" selected":""}>${esc(k.name)}</option>`).join("")+(fam.length?`<optgroup label="Family & friends">${fam.map(p=>`<option value="${esc(p.id)}"${f.person===p.id?" selected":""}>${esc(p.name)}</option>`).join("")}</optgroup>`:""))}
-    ${sel("source","Any giver",[...SOURCES,...(showPar?PSOURCES.filter(([v])=>v==="spouse"||v==="fromkids"):[])].map(([v])=>`<option value="${v}"${f.source===v?" selected":""}>${SOURCE_SHORT[v]}</option>`).join(""))}
+    ${sel("person","Everyone",`<option value="__kids"${f.person==="__kids"?" selected":""}>All kids</option><option value="__family"${f.person==="__family"?" selected":""}>All extended family</option>`+(parents().length?`<option value="__parents"${f.person==="__parents"?" selected":""}>${esc(parentsLabel())}</option>`+parents().map(k=>`<option value="${esc(k.id)}"${f.person===k.id?" selected":""}>${esc(k.name)}</option>`).join(""):"")+ks.map(k=>`<option value="${esc(k.id)}"${f.person===k.id?" selected":""}>${esc(k.name)}</option>`).join("")+(fam.length?`<optgroup label="Family & friends">${fam.map(p=>`<option value="${esc(p.id)}"${f.person===p.id?" selected":""}>${esc(p.name)}</option>`).join("")}</optgroup>`:""))}
+    ${sel("source","Any giver",[...SOURCES,...(showPar?PSOURCES.filter(([v])=>v==="spouse"||v==="fromkids"):[])].map(([v])=>`<option value="${v}"${f.source===v?" selected":""}>${esc(v==="spouse"?"Spouse":srcShort(v))}</option>`).join(""))}
     ${sel("status","Any status",`<option value="planning"${f.status==="planning"?" selected":""}>Planning to Buy</option><option value="idea"${f.status==="idea"?" selected":""}>Idea</option>`)}
     ${sel("priority","Any priority",PRIORITIES.map(([v,l])=>`<option value="${v}"${f.priority===v?" selected":""}>${l}</option>`).join("")+`<option value="__none"${f.priority==="__none"?" selected":""}>No priority</option>`)}
     ${sel("store","Any store",stores.map(s=>`<option value="${esc(s)}"${f.store===s?" selected":""}>${esc(s)}</option>`).join(""))}
     ${reimbOn()?sel("reimb","Reimbursable?",`<option value="yes"${f.reimb==="yes"?" selected":""}>Reimbursable only</option><option value="no"${f.reimb==="no"?" selected":""}>Not reimbursable</option>`):""}
     ${filtersOn?`<button class="btn sm ghost" data-action="clearfilters">Clear</button>`:""}
   </div>
-  <div class="shop-sum"><b>${items.length} to buy</b>${!showPar&&parents().length?`<span class="muted" style="font-size:13px">Mom & Dad gifts are hidden here. Pick them in the first filter.</span>`:""}<span class="muted">about ${money(sum)}${rsum?` · ${money(rsum)} reimbursable`:""}${noPrice?` · ${noPrice} without a price`:""}</span></div>
+  <div class="shop-sum"><b>${items.length} to buy</b>${!showPar&&parents().length?`<span class="muted" style="font-size:13px">Gifts for ${esc(parentsLabel())} are hidden here. Pick them in the first filter.</span>`:""}<span class="muted">about ${money(sum)}${rsum?` · ${money(rsum)} reimbursable`:""}${noPrice?` · ${noPrice} without a price`:""}</span></div>
   ${items.length?rids.map(rid=>{const r=S.recipients[rid];const isK=r?.type==="kid";
     return `<div class="shop-group"><h3><span class="dot c-${kidColor(r)}" style="${isK?"":"--kc:var(--faint)"}"></span>${esc(rname(rid))}</h3><div class="list">${byR[rid].sort((a,b)=>PRIO_RANK[a.priority||""]-PRIO_RANK[b.priority||""]||byName(a,b)).map(shopRow).join("")}</div></div>`}).join("")
   :`<div class="card empty" style="padding:40px 20px"><h3>${filtersOn?"Nothing matches those filters":"Nothing left to buy"}</h3>${filtersOn?`<button class="btn sm" data-action="clearfilters">Clear filters</button>`:"Planned gifts show up here until you mark them bought."}</div>`}`;
@@ -1548,11 +1572,11 @@ function viewBudget(){
     <div class="legend"><span><i style="background:var(--green-2)"></i>Spent</span><span><i style="background:repeating-linear-gradient(45deg,#9DB3A8 0 4px,#C9D6CF 4px 8px)"></i>Planned, not bought</span><span><i style="background:var(--ink);width:2px"></i>Budget (if set)</span></div>`:`<p class="muted">No kids set up yet.</p>`}
   </div>
 
-  <div class="section-title"><h2>Per-kid budgets</h2><span class="aside">Optional</span></div>
+  ${kt.length?`<div class="section-title"><h2>Per-kid budgets</h2><span class="aside">Optional</span></div>
   <div class="card card-pad"><div class="kbud">${kt.map(({k,t,b})=>`<div class="kbud-row c-${kidColor(k)}"><span class="nm"><span class="dot"></span>${esc(k.name)}</span>
     <span class="info">${b!=null?(b-t.projected<0?`<span style="color:var(--red)">Over by ${money(t.projected-b)}</span>`:`${money(b-t.projected)} left after planned gifts`):"No budget set"}</span>
-    ${moneyInput("kid:"+k.id,b,k.name+" budget")}</div>`).join("")}</div></div>
-  ${pt.length?`<div class="section-title"><h2>Mom & Dad</h2><span class="aside">Counted in the whole-Christmas total</span></div>
+    ${moneyInput("kid:"+k.id,b,k.name+" budget")}</div>`).join("")}</div></div>`:""}
+  ${pt.length?`<div class="section-title"><h2>${esc(parentsLabel())}</h2><span class="aside">Counted in the whole-Christmas total</span></div>
   <div class="card card-pad"><div class="kbud">${pt.map(({k,t,b})=>`<div class="kbud-row c-${kidColor(k)}"><span class="nm"><span class="dot"></span>${esc(k.name)}</span>
     <span class="info"><b style="color:var(--ink)">${money(t.spent)}</b> spent · <b style="color:var(--ink)">${money(t.projected)}</b> projected · ${t.total} gift${t.total===1?"":"s"}${b!=null?` · ${b-t.projected<0?`<span style="color:var(--red)">over by ${money(t.projected-b)}</span>`:money(b-t.projected)+" left"}`:""}</span>
     ${moneyInput("kid:"+k.id,b,k.name+" budget")}</div>`).join("")}</div></div>`:""}`;
@@ -1594,7 +1618,7 @@ function recipientOptions(sel){
   const ks=kids(),fam=family();
   const ps=parents();
   return `<optgroup label="Our kids">${ks.map(k=>`<option value="${esc(k.id)}"${sel===k.id?" selected":""}>${esc(k.name)}</option>`).join("")}</optgroup>`+
-    (ps.length?`<optgroup label="Mom & Dad">${ps.map(k=>`<option value="${esc(k.id)}"${sel===k.id?" selected":""}>${esc(k.name)}</option>`).join("")}</optgroup>`:"")+
+    (ps.length?`<optgroup label="${esc(parentsLabel())}">${ps.map(k=>`<option value="${esc(k.id)}"${sel===k.id?" selected":""}>${esc(k.name)}</option>`).join("")}</optgroup>`:"")+
     (fam.length?`<optgroup label="Family & friends">${fam.map(p=>`<option value="${esc(p.id)}"${sel===p.id?" selected":""}>${esc(p.name)}${p.household?" · "+esc(p.household):""}</option>`).join("")}</optgroup>`:"");
 }
 function radios(name,list,val){
@@ -1627,7 +1651,7 @@ function openGift(g,isNew){
       <label class="field"><span class="lbl">Estimated price</span><span class="money-wrap"><input class="inp" name="est" inputmode="decimal" value="${num(d.est)!=null?esc(d.est):""}" placeholder="0"></span></label>
     </div>
     <div class="field"><span class="lbl">Where does it go?</span>${radios("stage",[["wish","<span class='wl-label'>Wish list</span>"],["plan","Gift plan (we’re giving it)"]],d.stage)}</div>
-    <div class="field plan-only giver-kid"><span class="lbl">Who’s it from?</span>${radios("source",SOURCES.map(([v])=>[v,v==="none"?"Decide later":SOURCE_SHORT[v]]),SOURCES.some(([v])=>v===d.source)?d.source:"none")}</div>
+    <div class="field plan-only giver-kid"><span class="lbl">Who’s it from?</span>${radios("source",SOURCES.map(([v])=>[v,v==="none"?"Decide later":esc(srcShort(v))]),SOURCES.some(([v])=>v===d.source)?d.source:"none")}</div>
     <div class="field plan-only giver-parent"><span class="lbl">Who’s it from?</span>${radios("psource",PSOURCES.map(([v])=>[v,v==="none"?"Decide later":v==="spouse"?"<span class='sp-label'>Spouse</span>":SOURCE_SHORT[v]]),PSOURCES.some(([v])=>v===d.source)?d.source:"none")}</div>
     <div class="row2 plan-only">
       <label class="field"><span class="lbl">Status</span><select class="inp" name="status">${STATUSES.map(([v,l])=>`<option value="${v}"${d.status===v?" selected":""}>${l}</option>`).join("")}</select></label>
@@ -1757,7 +1781,7 @@ function openPerson(p,isNew){
     <label class="field"><span class="lbl">Name</span><input class="inp" name="name" value="${esc(d.name)}" placeholder="e.g. Grandma Jan" maxlength="80" autocomplete="off"></label>
     <div class="row2">
       <label class="field"><span class="lbl">Relationship <small>optional</small></span><input class="inp" name="relationship" list="rels" value="${esc(d.relationship)}" placeholder="Grandparent"><datalist id="rels">${RELATIONSHIPS.map(r=>`<option value="${esc(r)}">`).join("")}</datalist></label>
-      <label class="field"><span class="lbl">Household / group <small>optional</small></span><input class="inp" name="household" list="hhs" value="${esc(d.household)}" placeholder="e.g. Nilsen side"><datalist id="hhs">${households.map(h=>`<option value="${esc(h)}">`).join("")}</datalist></label>
+      <label class="field"><span class="lbl">Group <small>optional</small></span><input class="inp" name="household" list="hhs" value="${esc(d.household)}" placeholder="e.g. Nilsen side"><datalist id="hhs">${households.map(h=>`<option value="${esc(h)}">`).join("")}</datalist></label>
     </div>
     <label class="field"><span class="lbl">Budget for them <small>optional</small></span><span class="money-wrap"><input class="inp" name="budget" inputmode="decimal" value="${num(d.budget)!=null?esc(d.budget):""}"></span></label>
     <label class="field"><span class="lbl">Notes <small>optional</small></span><textarea class="inp" name="notes" rows="2" placeholder="Sizes, likes, what you gave last year…">${esc(d.notes)}</textarea></label>
@@ -1884,7 +1908,7 @@ const sInput=$("#search");
 sInput.addEventListener("input",()=>{S.search=sInput.value;$("#searchbox").classList.toggle("has",!!sInput.value);render()});
 function clearSearch(keepHash){sInput.value="";S.search="";$("#searchbox").classList.remove("has");if(!keepHash)render();else setTimeout(render,0)}
 $("#searchclear").addEventListener("click",()=>clearSearch());
-window.addEventListener("hashchange",()=>{if(S.search)clearSearch(true);closePop();render();window.scrollTo(0,0)});
+window.addEventListener("hashchange",()=>{const ae=document.activeElement;if(ae&&ae!==document.body&&$("#app").contains(ae))ae.blur();if(route().name==="settings")S.people=null;if(S.search)clearSearch(true);closePop();render();window.scrollTo(0,0)});
 
 $("#fab").addEventListener("click",()=>{
   const r=route();
